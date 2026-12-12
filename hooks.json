@@ -1,0 +1,18 @@
+{
+  "dev-conductor-trigger": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "python -X utf8 scripts/conductor_hook.py",
+        "timeout": 10
+      }
+    ],
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "python -X utf8 scripts/conductor_hook.py",
+        "timeout": 10
+      }
+    ]
+  }
+}

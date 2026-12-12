@@ -1,0 +1,79 @@
+# Dev Conductor 变更日志
+
+## [v3.8.0] - 2026-12-12
+- **全面隐私脱敏与跨机可移植性升级**：
+  - 移除所有硬编码本机路径与个人业务排除词，钩子非研发静默规则改为从本机环境变量 `DEV_CONDUCTOR_NON_DEV_REGEX` 或私有文件 `non-dev-keywords.txt`（不入库）可选加载。
+  - 新增跨平台一键安装脚本 `install.ps1` / `install.sh` / `scripts/install.py`（支持 `antigravity`、`codex`、`gemini-cli`、`agents` 同步安装与无损卸载）。
+  - 新增隐私与可移植性静态门禁 `scripts/check_privacy.py` 与安装器端到端测试 `scripts/test_install.py`。
+
+## [v3.7.1] - 2026-12-12
+- **防烧额度 3 项核心修复**：
+  - **子代理模型分级与并发上限**：`project-conductor/SKILL.md` 与 `rules/AGENTS.md` 规定 `research` / `browser` 子代理强制 `Model="flash"` 且单轮最多并发 `1~2` 个，禁止 `research` 继承顶配规划模型批量扫仓库。
+  - **钩子体量监测与防清零修复**：`scripts/conductor_hook.py` 新增 `25 步调用` 与 `250KB 活跃日志` 换新会话强提醒，修复用户再次提到“总控”时误清零轮次计数器的 Bug（端到端测试扩展至 17 项）。
+  - **双模型规划节流与账本瘦身**：明确超 400 行源码禁整篇反复读、规划阶段严控 ≤10 步、账本严守 ≤40 行且 ≤4KB。
+
+## [v3.7.0] - 2026-12-12
+- **接入官方 `0kzh/glisse` 液态玻璃 Skill（Skill 数 `19 → 20`）**：新增 `skills/glisse/`（含官方组件、主题与规则文档），在路线 D 与专项专家库中按需调度，仅在 React 18+ 选定苹果液态玻璃风格时加载，平时零 Token 占用。
+- **前闸门新增 UI 风格推荐机制**：升级 `frontend-design-direction/SKILL.md` 与 `DESIGN.md` 模板，出原型前结合 `Operate/Persuade` 与技术栈主动给出 2~3 套风格推荐供拍板。
+- **沉淀 5+3 微交互动效配方**：在 `emil-design-eng` 新增 `references/micro-interaction-recipes.md`，归档液态玻璃选中胶囊、聚光微倾（≤4°）、边缘流光（单点聚焦）、点击原位展开收回、玻璃停靠栏及数据唤醒/自由拖动/骨架屏扫光配方与无障碍退化规范。
+
+## [v3.6.0] - 2026-12-11
+- **双层持续锚定 + 8 轮长会话防失忆**：升级 `scripts/conductor_hook.py`（端到端测试扩展至 14 项），同会话首轮/压缩恢复注入完整指令，后续每轮新输入注入 1 行 ~40 字超短持续锚点（~30 Token 锁死三档分流、路线图、门禁与 `AC` 对账）；同一上下文连续 ≥8 轮未换新时自动提醒落盘 `PROGRESS.md` 后开新会话。
+- **项目级永久绑定与非标准路径发现**：支持项目根目录 `.dev-conductor` 空标记或 `ledger_dir=...` 自定义账本目录，并自动探测 1 层子目录 `*/docs/dev/`。
+- **问句防误触发**：排除“调用总控了吗 / 总控生效了吗”等纯元问句误命中显式开机正则，保留 `/project-conductor` 精确唤醒。
+
+## [v3.5.0] - 2026-12-10
+- **钩子同上下文去重注入**：优化 `scripts/conductor_hook.py`（并同步升级 `scripts/test_conductor_hook.py` 至 11 项端到端测试），同一会话首次激活或 `/compact` 压缩恢复后才注入唤醒提醒，避免长对话每轮重复刷屏。
+- **总控入口瘦身与细则下沉**：将 `project-conductor/SKILL.md` 从 `15.7 KB` 精简至 `12.0 KB`（降幅 ~22%），本机工具链、防挂死 4 铁律、SemVer/4 段回执与规则大扫除详单下沉至按需参考 `references/execution-details.md`。
+- **`.antigravityignore` 硬拦截与新会话优先**：在 `references/templates.md` 与总控 Step 0 新增 `.antigravityignore` 模板（屏蔽依赖/缓存/lockfile/大音视频与 `.env*`，保留 UI 图标与真机截图可读），并在 Step 2 明确里程碑完成后“开新会话优于 `/compact`”。
+- **批量合并与 Code Over Prose**：Step 2 强化同轮并行只读搜/读与 `edit_file(Edits)` 批量改；Step 3 纳入“Code Over Prose”规则大扫除，能用 Lint/类型/单测锁死的规范不再靠长文叮嘱。
+
+## [v3.4.0] - 2026-12-08
+- **接入原生 `hooks.json` 确定性触发钩子（彻底解决新会话不续接与压缩失忆）**：新增根目录 `hooks.json`（`SessionStart` + `PreInvocation`）与 `scripts/conductor_hook.py`，实现模式 1 精准续接（日常问答/非研发业务 0 误触发，显式口令或工作区存在 `docs/dev/` 时 100% 强制注入唤醒指令、轮内去重、支持“直接改”单轮放行与“退出总控”持久化关闭，并监听 `transcript.jsonl` 压缩计数抗 `/compact` 失忆）。
+- **机械体检与端到端测试**：新增 `scripts/test_conductor_hook.py`（10 项真实 stdin/stdout 测试），`scripts/audit_plugin.py` 升级为 `8/8` 项全检，并更新 `rules/AGENTS.md` 协同指令。
+
+## [v3.3.0] - 2026-12-07
+- **全端 UI 前后双视觉闸门**：写进业务代码前，先用 Antigravity 内置 `generative_ui` 出直观可点击 HTML 原型给用户确认（辅以 `ui-ux-pro-max --preview` / `image-generator`）；交付前，**Web / Windows 桌面 / 小程序全端一律强制真机截图核查 5 项红线**（无截断折行、无重叠压扁、默认尺寸/DPI 正常、无刺眼白框白条、输入与空状态顺手），有问题当场修完复拍。
+- **新增按需专家 Skill `desktop-ui-craft`（Skill 数 `18 → 19`）**：吸收 `agmmnn/desktop-feel` 精华（归档 3 份参考），确立 Windows 桌面 UI 选型首选 WebView2 / 禁 WinForms 手算坐标，彻底治理深色冒白滚动条、白下拉框、白标题栏与缩窗崩布局。
+- **融合 `pbakaus/impeccable`（123K★）精华进 `frontend-design-direction`**：归档 `operate`/`layout`/`harden`/`craft-floor` 4 份参考，新增工具台 `Operate` 模式与人性化输入表单 6 条标准（标签居上、点选胶囊、拖图+`Ctrl+V` 粘贴、示例 placeholder、主题滚动条、可操作空状态）。
+
+## [v3.2.0] - 2026-12-07
+- **强化 `grill-me` 前置澄清闭环**：新增 **≥95% 方向信心门禁**（方向/边界必明、细节不纠结）、**6 维澄清清单**（真实目的与防 XY 问题、目标人群、运行场景、成功画面、V1 边界、隐性约束）、**大白话复述检验 + 默认假设显式报出**，老项目自动复用 `SPEC.md` 不重复问背景。
+- **全链路 `L1/L2/L3` 防护分级与防过度防御**：在 `grill-me`、`SPEC.md` 模板、`api-and-architecture`、`security-and-release` 与 `project-conductor` 打通 `L1 本地自用` / `L2 团队分发` / `L3 公网商业` 分级；明确“只在系统边界防御，内部禁多余兜底”，避免给本地小工具硬塞企业级重防护。
+
+## [v3.1.3] - 2026-12-07
+- **验收提速与防后台挂死**：收紧 `project-conductor` 与 `test-driven-development`，日常 🟢/🟡 默认只跑受影响定向测试（`-qx`/`--lf`，目标 ≤1~2 分钟，禁堆砌无关重检查），仅 🔴 改共享底层/发版跑全量；补充 4 条防挂死铁律（快先慢后遇错即停、失败只补跑失败段、Worker/服务探针单独跑 + 15~30s 硬超时 + `taskkill /F /T /PID`、超 10s 命令必设 `NotificationTimeoutSeconds` 45~60s / 打包 120s）。
+
+## [v3.1.2] - 2026-12-07
+- **工具推荐频次收紧（防乱装）**：更新 `search-first`，明确新项目仅在开局集中推荐 1 套最优框架与核心工具、老项目首次接入仅给 1 次“换的好处与坏处”建议，用户拍板“不装/暂不换”后记入 `docs/dev/ARCHITECTURE.md` 不再重复追问。
+
+## [v3.1.1] - 2026-12-07
+- **禁静默凑合（免费专业工具优先）**：在 `search-first` 与 `project-conductor` 明确：当免费开源软件/CLI/引擎明显优于系统自带方案时，禁止静默降级硬搓，必须单问报备二选一（优先 `uvx`/`npx`/便携版/`winget` 零污染方案，获批再装）。
+- **Windows 默认 UTF-8 防乱码**：在 `project-conductor` 与 `modern-python` 锁死源码无 BOM `UTF-8`、PowerShell 5.1 `-Encoding UTF8`、Python 显式 `encoding="utf-8"` / stdout UTF-8 与 `.bat` `chcp 65001 >nul` 规范（不修改系统注册表）。
+
+## [v3.1.0] - 2026-12-07
+- **验收链路省 Token 优化**：六阶段验证改为单条复合命令打包执行并按档位/改动类型裁剪（🟢 核心测试 / 🟡 构建+核心测试+`git diff --stat` / 🔴 满配）；收尾多账本并行编辑；为 `requesting-code-review` 与 `change-impact` 外派 `research` 子代理增加硬门槛（`>8` 文件或高危变更，优先 `flash` 并复用）；`webapp-testing` 约束为 Milestone 收尾集中跑 1 次。
+- **自检收尾修复**：同步 `plugin.json` v3 描述文案、补回 `README.md` 第五节标题、在 `frontend-design-direction` 挂载 `./scripts/check-evidence.js` 并将 `emil-design-eng` 参考总行数修正为 `684`。
+
+## [v3.0.0] - 2026-12-07
+- **跨代升级为“流程总控 + 专项技术栈专家库”**（Skill 数 `14 → 18`）：新增 `codebase-onboarding`、`js-ts-react-patterns`、`modern-python`、`perf-and-observability` 4 个高星专项 Skill 并归档 7 份 GitHub 参考原文。
+
+## [v2.6.0] - 2026-12-07
+- **契约打通**：在 `grill-me`、`writing-plans`、`test-driven-development`、`requesting-code-review` 与 `templates.md` 中全链路打通 `AC-xxx` 编号验收标准、薄垂直切片、`DESIGN.md` 消费与反 Mock 假绿原则。
+- **救回模板 & 去重瘦身**：在 `project-conductor/SKILL.md` 重新挂载 `./references/templates.md`，消除重复描述并保留全部核心规则。
+- **0-Token 工程资产**：新增 `scripts/audit_plugin.py` 一键机械体检脚本、`assets/logo.svg` 与本 `CHANGELOG.md`。
+
+## [v2.5.0] - 2026-12-07
+- 融合 `intent-driven-development`、`incremental-implementation`、`spec-to-code-compliance`，加入“目的第一”铁律、🟢轻/🟡中/🔴重三档快慢车道与 `AC` 逐条对账锁。
+
+## [v2.4.0] - 2026-12-07
+- 新增 4 段式小白交付回执、SemVer 自动版本叠加与项目根目录 `CHANGELOG.md` 同步机制。
+
+## [v2.3.0] - 2026-12-07
+- 融合 `frontend-design`、`design-system`、`web-design-guidelines`，加入 `docs/dev/DESIGN.md` 视觉宪法、CSS Tokens 导出与真机去 AI 味走查。
+
+## [v2.0.0 - v2.2.0] - 2026-12-07
+- 补齐 `search-first`、数据库无损迁移、防吞错、代码化简、高危反向挑刺、六阶段验证与 1 分钟防复踩复盘；改为“手动开机 + 项目内自动续接”模式。
+
+## [v1.0.0 - v1.3.2] - 2026-12-07
+- 初始化 `dev-conductor` 插件，集成 `change-impact`、`api-and-architecture`、`webapp-testing`、`security-and-release` 及跨平台 `with_server.py`。
