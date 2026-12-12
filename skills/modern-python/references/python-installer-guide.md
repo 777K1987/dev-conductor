@@ -143,14 +143,14 @@ This skill targets advanced size/startup optimization — not basic one-file "sc
 
 **32 位编译方法**：
 ```bash
-# 1. 安装 32 位 Python（和 64 位可以共存）
-# 下载地址：https://www.python.org/downloads/windows/
+# 1. 用 uv 创建 32 位 Python 虚拟环境（无需系统 py 启动器，与 64 位隔离共存）
+uv venv --python 3.12-x86 .venv32
 
-# 2. 用 32 位 Python 安装依赖
-py -3.12-32 -m pip install -r requirements.txt
+# 2. 在 32 位环境中安装依赖
+.venv32\Scripts\python.exe -m pip install -r requirements.txt
 
 # 3. 用 32 位 Python 编译
-py -3.12-32 -m nuitka --standalone ...你的参数
+.venv32\Scripts\python.exe -m nuitka --standalone ...你的参数
 ```
 
 ### 二、模块排除清单（参考项目验证过的）

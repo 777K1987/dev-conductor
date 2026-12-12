@@ -118,6 +118,7 @@ class TestConductorHook(unittest.TestCase):
         msg2 = extract_msg(res2)
         self.assertIn("持续生效", msg2)
         self.assertIn("AC 对账", msg2)
+        self.assertIn("开源调研", msg2)
         self.assertNotIn("SKILL.md", msg2)
         self.assertLess(len(msg2), 120)
 
@@ -696,6 +697,48 @@ class TestConductorHook(unittest.TestCase):
             self.plugin_data,
         )
         self.assertNotIn("优先开新会话", extract_msg(res_after))
+
+    def test_18_negated_exit_and_use_phrase_regex(self):
+        # 1. 合法“使用总控 / 想用总控”口令必须正常显式开机
+        for idx, phrase in enumerate(("请使用总控帮我开发", "我想用总控从零写项目")):
+            res_on = run_hook(
+                {
+                    "hookEventName": "PreInvocation",
+                    "conversationId": f"c18_on_{idx}",
+                    "workspacePaths": [str(self.ws_empty)],
+                    "lastUserInput": phrase,
+                },
+                self.plugin_data,
+            )
+            self.assertIn("显式开机", extract_msg(res_on), msg=f"Should activate for: {phrase}")
+
+        # 2. 否定陈述（非退出）严禁误触发开机
+        for idx, phrase in enumerate(("没有使用总控", "没有用总控", "不想开启总控", "别打开总控")):
+            res_silent = run_hook(
+                {
+                    "hookEventName": "PreInvocation",
+                    "conversationId": f"c18_no_{idx}",
+                    "workspacePaths": [str(self.ws_empty)],
+                    "lastUserInput": phrase,
+                },
+                self.plugin_data,
+            )
+            self.assertEqual(res_silent, {}, msg=f"Should stay silent for: {phrase}")
+
+        # 3. “不想用/别用/不要使用总控”必须触发退出而非反向开机
+        for idx, phrase in enumerate(("我不想用总控了", "别用总控", "不要使用总控")):
+            res_exit = run_hook(
+                {
+                    "hookEventName": "PreInvocation",
+                    "conversationId": f"c18_exit_{idx}",
+                    "workspacePaths": [str(self.ws_ledger)],
+                    "lastUserInput": phrase,
+                },
+                self.plugin_data,
+            )
+            msg = extract_msg(res_exit)
+            self.assertIn("已退出", msg, msg=f"Should exit for: {phrase}")
+            self.assertNotIn("显式开机", msg, msg=f"Must not activate for: {phrase}")
 
 
 if __name__ == "__main__":

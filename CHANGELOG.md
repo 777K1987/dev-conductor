@@ -1,5 +1,14 @@
 # Dev Conductor 变更日志
 
+## [v3.9.0] - 2026-12-12
+- **新增“开源成熟项目与功能借鉴”硬门禁（`search-first` 升级）**：
+  - **三档分流触发**：新项目（🔴）与老项目中/重功能（🟡/🔴）在 `grill-me` 定向后、`writing-plans` 落盘前必过开源调研，🟢 轻任务跳过外部调研；严控主会话 1~3 回合快查，防空转烧额度。
+  - **按场景匹配开源站点清单**：覆盖 `GitHub`、`Gitee`、`GitLab/Codeberg`、`npm/PyPI/Crates.io/pkg.go.dev`、`Hugging Face`、`ModelScope 魔搭`、`Smithery/MCP`、`skills.sh/ClawHub`、`GreasyFork`、`Chrome Web Store`、`shadcn` 与 `DCloud 插件市场`。
+  - **5 项评估 + 3 选 1 拍板 + 全链路账本固化**：统一评估 Star/近 1 年活跃度、License 合规（商业/闭源警示 GPL/AGPL）、覆盖度、技术栈匹配度与亮点避坑点，输出“直接复用二开 / 核心库+薄壳 / 借鉴自研”决策并记入 `docs/dev/ARCHITECTURE.md`；同步打通 `writing-plans/SKILL.md` 承接自查、总控门禁、持续钩子锚点与 `audit_plugin.py` 跨 Skill 契约校验。
+- **触发钩子正则与规范自检修复**：
+  - 修复 `scripts/conductor_hook.py` 触发边界 Bug：扩展 `EXIT_RE` 覆盖“不想用/别用/不要使用总控”，防止反向激活并解除对“请使用总控”的误拦（端到端测试扩展至 18 项）。
+  - 统一 `rules/AGENTS.md` 回显口径为“6 行回显确认”，并将 `modern-python/references/python-installer-guide.md` 32 位编译示例更新为 `uv` 虚拟环境用法。
+
 ## [v3.8.0] - 2026-12-12
 - **全面隐私脱敏与跨机可移植性升级**：
   - 移除所有硬编码本机路径与个人业务排除词，钩子非研发静默规则改为从本机环境变量 `DEV_CONDUCTOR_NON_DEV_REGEX` 或私有文件 `non-dev-keywords.txt`（不入库）可选加载。

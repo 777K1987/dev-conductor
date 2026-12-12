@@ -31,13 +31,13 @@ description: >-
 
 开场只用 3~4 行告知：**① 档位（🟢/🟡/🔴）+ 判定路线 ② 核心 `AC` ③ 计划调用的子 Skill 与第 1 步**：
 
-- **路线 A（从 0 到 1 新项目）**：*(按需 `agent-reach`/`find-skills`)* → `grill-me` → `search-first` → *(多模块/后端/数据库接 `api-and-architecture`)* → `writing-plans` → *(含 UI 接路线 D，桌面叠加 `desktop-ui-craft`)* → 编码 + `test-driven-development` → **证据实测**（Web `webapp-testing` / 桌面 `desktop-ui-craft` + `computer-use` / 小程序 `wechatide-skill`）→ `requesting-code-review` → *(上线接路线 F)*
-- **路线 B（老项目加功能）**：`change-impact` → `grill-me` → *(按需 `search-first`)* → `writing-plans` → 编码 + `test-driven-development`（新旧同测）→ **证据实测 + `change-impact` diff 对账** → `requesting-code-review`
+- **路线 A（从 0 到 1 新项目）**：*(按需 `agent-reach`/`find-skills`)* → `grill-me` → `search-first`（必查 GitHub/开源成熟项目拍板）→ *(多模块/后端/数据库接 `api-and-architecture`)* → `writing-plans` → *(含 UI 接路线 D，桌面叠加 `desktop-ui-craft`)* → 编码 + `test-driven-development` → **证据实测**（Web `webapp-testing` / 桌面 `desktop-ui-craft` + `computer-use` / 小程序 `wechatide-skill`）→ `requesting-code-review` → *(上线接路线 F)*
+- **路线 B（老项目加功能）**：`change-impact` → `grill-me` → `search-first`（🟡/🔴 必查开源成熟方案，🟢 跳过）→ `writing-plans` → 编码 + `test-driven-development`（新旧同测）→ **证据实测 + `change-impact` diff 对账** → `requesting-code-review`
 - **路线 C（修 Bug / 防改 A 错 B）**：`systematic-debugging`（只读查报错，跨模块先 `change-impact`，有取舍时 `grill-me` 单问，第三方报错按需 `search-first`/`agent-reach`）→ `test-driven-development`（先红灯复现）→ 最小修复 → **证据实测**（含界面必看真机截图）
 - **路线 D（Web / 桌面 / 小程序 UI 设计与改造）**：`grill-me` → **前闸门**：`frontend-design-direction`（风格推荐拍板 + `generative_ui` 出可点击原型确认再落盘 `docs/dev/DESIGN.md`）+ *(桌面叠加 `desktop-ui-craft`)* → `ui-ux-pro-max` + *(选定苹果液态玻璃且 React 18+ 时按需叠加 `glisse`)* → 精准改 UI（100% 消费统一 Token）→ **后闸门**：全端真机截图 5 项红线核查 → *(按需 `emil-design-eng`)*
 - **路线 E（重构 / 提延展性）**：`grill-me` → `api-and-architecture` + `change-impact` → `test-driven-development`（先补安全网）→ `writing-plans` → 小步重构 + 每步跑测 → 更新 `ARCHITECTURE.md`
 - **路线 F（安全审计 / 打包部署上线）**：`grill-me` → `security-and-release` → **证据实测**
-- **路线 G（微信小程序 / 小游戏）**：`grill-me` → `writing-plans` → 编码 + 逻辑单测 → `wechatide-skill` → **证据实测**
+- **路线 G（微信小程序 / 小游戏）**：`grill-me` → `search-first`（新项目/复杂功能查 GitHub/Gitee/DCloud 开源模板与组件）→ `writing-plans` → 编码 + 逻辑单测 → `wechatide-skill` → **证据实测**
 - **专项按需叠加**：JS/TS/React 叠加 `js-ts-react-patterns`；苹果液态玻璃 React UI 叠加 `glisse`；Python 叠加 `modern-python`；桌面 UI 叠加 `desktop-ui-craft`；性能/日志叠加 `perf-and-observability`。
 
 ## Step 2：省 Token 与上下文纪律
@@ -49,7 +49,7 @@ description: >-
 ## Step 3：4 道刚性门禁
 
 1. **前置 `grill-me` 澄清门禁**：新项目与中/重功能动手前**必先 `grill-me`**，明确真实目的、场景与防护级别（`L1/L2/L3`），**方向信心 ≥95%**（每次只问 1 题附推荐项；已清晰则 6 行回显确认），**点头前绝不写业务代码**；🟢 轻任务无歧义直接干；修 Bug 先只读查事实，有取舍再单问。
-2. **方案确认门禁**：动多文件或架构前，先给修改清单、影响面与测试计划，获确认再编码。
+2. **开源调研与方案确认门禁**：新项目（🔴）与老项目中/重功能（🟡/🔴）在 `grill-me` 定向后、写 `PLAN.md` 与业务代码前，**必过 `search-first` 查 GitHub/Gitee 等对口开源生态的成熟项目与功能实现**（1~3 轮快查活跃度/License/亮点，给出“复用二开 / 核心库+薄壳 / 借鉴自研”3 选 1 推荐并记入 `ARCHITECTURE.md`；🟢 轻任务跳过外部调研）；动多文件或架构前，先给修改清单、影响面与测试计划，获确认再编码。
 3. **Karpathy 最小改动 + 薄垂直切片 + 按形态必测**：
    - 编码前先暴露假设、只动本次必需行（禁顺手重构无关代码）；中/重任务先打通第 1 条**薄垂直切片**再扩展。
    - **必测与全端视觉后闸门**：后端/CLI 必跑单测或复现脚本；修 Bug 先红灯复现再变绿；**凡涉及任何界面，交付前必做真机截图 5 项红线核查**（无截断折行、无重叠压扁、默认尺寸/DPI 正常、无刺眼白框白条、输入与空状态顺手；有问题修完复拍）。
@@ -73,7 +73,7 @@ description: >-
 | 能力 / Skill | 职责定位 | 何时按需调用 |
 | :--- | :--- | :--- |
 | `grill-me` | 决策树单问澄清 + 定 V1 MVP 与 `AC` | 需求/方案未定界时 |
-| `search-first` | 先查后写 + 核实最新官方 API | 选型、接新库或写通用工具前 |
+| `search-first` | 开源成熟项目/功能借鉴 + 先查后写 + 核实官方 API | 新项目起步、中/重功能规划、选型或写通用工具前 |
 | `api-and-architecture` | API/Schema 无损迁移 + 深模块架构 | 多模块/后端/建表或重构提延展性时 |
 | `change-impact` | 改前爆炸半径分析 + 改后 diff 对账 | 改共享逻辑/Schema/跨模块前 |
 | `writing-plans` | 拆解薄垂直切片与 `PLAN.md` | 需求确认后、动多文件前 |

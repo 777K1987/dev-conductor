@@ -19,20 +19,20 @@
 
 | 路线 | 适用场景 | 核心执行链路 |
 | :--- | :--- | :--- |
-| **路线 A** | 从 0 到 1 新项目 | `grill-me`（单问+V1 MVP）→ `search-first` → `api-and-architecture` → `writing-plans` → 编码+单测 → 真机验收 → `requesting-code-review` |
-| **路线 B** | 老项目加功能 | `change-impact`（防改A错B）→ `grill-me` → `search-first` → `writing-plans` → 编码+新旧同测 → diff 对账 → `requesting-code-review` |
+| **路线 A** | 从 0 到 1 新项目 | `grill-me`（单问+V1 MVP）→ `search-first`（开源成熟项目借鉴拍板）→ `api-and-architecture` → `writing-plans` → 编码+单测 → 真机验收 → `requesting-code-review` |
+| **路线 B** | 老项目加功能 | `change-impact`（防改A错B）→ `grill-me` → `search-first`（🟡/🔴 必查开源方案）→ `writing-plans` → 编码+新旧同测 → diff 对账 → `requesting-code-review` |
 | **路线 C** | 修 Bug / 排报错 | `systematic-debugging`（只读查根因）→ `test-driven-development`（先红灯复现）→ 最小修复 → 证据实测 |
 | **路线 D** | 全端 UI 设计与改造 | `grill-me` → `frontend-design-direction`（风格推荐 + `generative_ui` 原型确认 + `DESIGN.md`）+ *(桌面叠加 `desktop-ui-craft`)* → `ui-ux-pro-max` + *(液态玻璃 React 叠加 `glisse`)* → 精准改 UI → **全端真机截图 5 红线核查** → *(按需)* `emil-design-eng` |
 | **路线 E** | 重构 / 提延展性 | `grill-me` → `api-and-architecture` + `change-impact` → 安全网测试 → `writing-plans` → 小步重构 |
 | **路线 F** | 安全与打包上线 | `grill-me` → `security-and-release`（OWASP 体检 + 生产构建 + 回滚方案）→ 证据实测 |
-| **路线 G** | 微信小程序/小游戏 | `grill-me` → `writing-plans` → 编码+单测 → `wechatide-skill`（编译/预览/取证）→ 证据实测 |
+| **路线 G** | 微信小程序/小游戏 | `grill-me` → `search-first`（查开源模板与组件）→ `writing-plans` → 编码+单测 → `wechatide-skill`（编译/预览/取证）→ 证据实测 |
 
 ---
 
 ## 三、 项目内 `docs/dev/` 账本（防失忆、防改坏）
 
 - `SPEC.md`：真实目的、人群/场景、`L1/L2/L3` 防护级别、V1/V2 边界、`AC` 验收标准与 ≥95% 理解信心确认。
-- `ARCHITECTURE.md`：目录职责、耦合红线与一键验证命令（防改 A 错 B）。
+- `ARCHITECTURE.md`：目录职责、开源借鉴与选型、耦合红线与一键验证命令（防改 A 错 B）。
 - `PLAN.md`：带 `- [ ]` 复选框的里程碑任务列表。
 - `PROGRESS.md`：当前进度、踩坑记录与新会话接续点。
 - `DESIGN.md`（前端项目启用）：视觉宪法与 CSS Tokens，确保全站去 AI 味且多页风格统一。

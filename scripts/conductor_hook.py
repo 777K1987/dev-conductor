@@ -32,13 +32,15 @@ SKIP_SUBDIRS = {
 MAX_TRANSCRIPT_BYTES = 20 * 1024 * 1024
 
 EXIT_RE = re.compile(
-    r"(退出|关闭|停用|禁用|取消|不用|不要用)\s*(项目研发)?(总控|project-conductor|dev-conductor)",
+    r"(退出|关闭|停用|禁用|取消|不用|不要用|不想用|别用|不再用|不要使用|不想使用|别使用|停止使用|不再使用)\s*(项目研发)?(总控|project-conductor|dev-conductor)",
     re.IGNORECASE,
 )
 BYPASS_RE = re.compile(r"(直接改|跳过总控|跳过流程|不走流程|不用走流程)")
 SLASH_ON_RE = re.compile(r"(?:^|\s)/project-conductor(?:\s|$)", re.IGNORECASE)
 EXPLICIT_ON_RE = re.compile(
-    r"(\bproject-conductor\b|(?<![调使没未不问])(用|启动|开启|打开|走|进入|切换)\s*(项目研发)?总控|总控模式)",
+    r"(\bproject-conductor\b|"
+    r"(?<![没未不别勿非问])(?<!没有)(?<!不要)(?<!不想)(?<!不再)(?<!停止)"
+    r"(?:(?:使用|(?<!使)用|启动|开启|打开|走|进入|切换)\s*(?:项目研发)?总控|总控模式))",
     re.IGNORECASE,
 )
 META_QUESTION_RE = re.compile(
@@ -97,7 +99,7 @@ def load_non_dev_regex() -> re.Pattern | None:
 def is_explicit_on(user_input: str) -> bool:
     if SLASH_ON_RE.search(user_input):
         return True
-    if META_QUESTION_RE.search(user_input):
+    if EXIT_RE.search(user_input) or META_QUESTION_RE.search(user_input):
         return False
     return bool(EXPLICIT_ON_RE.search(user_input))
 
@@ -127,8 +129,8 @@ def build_budget_warning(turns: int, steps_since_cp: int = 0, bytes_since_cp: in
 
 def build_micro_anchor(turns: int, steps_since_cp: int = 0, bytes_since_cp: int = 0) -> str:
     base = (
-        "[dev-conductor 持续生效] 请守三档分流；遇新功能/UI大改必先亮路线图、"
-        "走 grill-me/原型门禁、按需读子Skill并做 AC 对账（纯问答/直接改放行）。"
+        "[dev-conductor 持续生效] 请守三档分流；遇新项目/新功能/UI大改必先亮路线图、"
+        "走 grill-me/开源调研/原型门禁、按需读子Skill并做 AC 对账（纯问答/直接改放行）。"
     )
     return base + build_budget_warning(turns, steps_since_cp, bytes_since_cp)
 
