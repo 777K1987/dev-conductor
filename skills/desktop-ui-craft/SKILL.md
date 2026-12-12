@@ -8,6 +8,8 @@ description: >-
 
 # Desktop UI Craft（桌面端防错位 + 原生质感 + 真机看图）
 
+先核对真实桌面操作路径，落实主次、字阶、留白、焦点、撤销与错误恢复。对照 data-ui 编号逐项实测，写入 UI-RESULTS.json。
+
 ## 一、Windows 桌面 UI 选型铁律（从源头消灭白框与压扁）
 
 1. **新桌面项目（深色 / 多图 / 工作台）**：首选 **桌面壳 + WebView2（HTML/CSS Flexbox & Grid）**（如 C# + WebView2 / Python + PyWebView / Tauri / Electron，Windows 10/11 系统自带 WebView2 Runtime 零大依赖），次选 WPF / WinUI 自适应 `Grid`/`StackPanel`；**严禁用 WinForms 硬画现代深色自定义皮肤**。

@@ -58,7 +58,7 @@ def sources(target, root):
             hooks = hooks.replace("python -X", "python3 -X")
         yield "hooks.json", hooks.encode()
     else:
-        for name in ("gate.py", "conductor_hook.py"):
+        for name in ("gate.py", "ui_gate.py", "conductor_hook.py"):
             yield "dev-conductor/" + name, (ROOT/"scripts"/name).read_bytes()
 
 

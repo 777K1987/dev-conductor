@@ -7,6 +7,8 @@ description: "前端 UI 第 2 步（检索设计规范）：通过本地 search.
 
 本地设计知识库检索工具（跨平台相对路径）。**省 Token 铁律：只针对当前页面做 1~2 次精准查询，绝不把整份词库输出全塞上下文。**
 
+在 4.1 正式 UI 项目中，先核对同类产品与设计案例查看记录，再由 gate.py ui-search 调用本技能保存查询和命中项，不能用通用风格建议替代实际案例。工作台优先按 ux、typography、color 精准检索。用设备、用户任务和操作频率筛选，舍弃营销 Hero 或不适用的移动端反馈。
+
 ## 常用检索命令
 
 > 以下 `<skill-dir>` 请解析为本 `SKILL.md` 所在目录（脚本位于 `./scripts/search.py`）；macOS/Linux 如无 `python` 命令可改用 `python3`。

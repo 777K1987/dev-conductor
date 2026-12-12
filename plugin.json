@@ -1,7 +1,7 @@
 {
   "name": "dev-conductor",
   "displayName": "Dev Conductor（项目研发总控）",
-  "version": "4.0.0",
+  "version": "4.1.0",
   "logo": "assets/logo.svg",
   "description": "项目研发总控。按最终交付物核对工具、界面、授权和实测证据。支持多宿主独立安装、项目迁移和修订冲突检测。",
   "suggestedPrompts": [

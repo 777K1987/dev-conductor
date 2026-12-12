@@ -25,7 +25,7 @@ class Release(unittest.TestCase):
         proc = subprocess.run([sys.executable, "-B", "-X", "utf8", Path(__file__).with_name(script), *args],
                               capture_output=True, text=True, cwd=self.root, timeout=30, encoding="utf-8")
         self.assertEqual(proc.returncode, expect, proc.stdout + proc.stderr)
-        return proc.stdout
+        return proc.stdout + proc.stderr
 
     def g(self, *args, **kw):
         return self.run_cli("gate.py", *args, **kw)
@@ -47,6 +47,9 @@ class Release(unittest.TestCase):
                  "test.log":"checked", "shot.png":"test fixture"}
         for name, data in notes.items():
             gate.atomic(self.base/name, data.encode())
+        if desktop:
+            from test_ui import setup_ui
+            setup_ui(self)
         self.row = dict(task="M1-1", verify="review", sample_type="demo", result="passed",
                         evidence="test.log", environment="isolated", version="1")
         self.change(acceptance={"AC-001": self.row}, screenshot="shot.png")
@@ -63,6 +66,7 @@ class Release(unittest.TestCase):
         self.assertIn("样本", self.g("deliver", expect=2))
         self.row["sample_type"] = "real"
         self.change(acceptance={"AC-001": self.row})
+        self.g("ui-seal", "--rev", "6")
         self.g("deliver")
         (self.base/"test.log").unlink()
         self.assertIn("证据文件", self.g("deliver", expect=2))

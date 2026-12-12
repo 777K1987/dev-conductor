@@ -1,4 +1,4 @@
-# 4.0 项目操作手册
+# 4.1 项目操作手册
 
 安装器将 gate.py 放在宿主配置目录的 dev-conductor 下，Antigravity 使用插件 scripts 目录。使用宿主已安装的 Python 3.10+ 运行脚本的绝对路径，工作目录设为目标项目根或传 --root。只运行受信安装目录下的程序。下文的 gate.py 为该路径的简写。
 
@@ -21,3 +21,5 @@
 7. 正式业务改动前执行 gate.py check，返回 2 时先补缺失项。仅限试验的验证材料与正式实现分开存放。对明确小改不扩大原授权。发生写冲突先比对，禁止直接覆盖 STATE.json。跨机使用同一份项目记录或正常版本合并，锁只协调共享同一文件系统的写入者。
 8. 实测后为每个条目补 environment、version、sample_type（real/demo/synthetic）、result（passed/failed）、evidence（相对文件路径）。缺省要求 real，只有用户明确接受合成样本的验收项才将 requires_real 设为 false。有 UI 时顶层 screenshot 记录截图相对路径。VERIFICATION.md 写命令、结果和未测项。交付前执行 gate.py deliver，人工复查证据内容和确认来源。通过只能证明结构、版本及文件引用符合条件。
 9. 移动项目要连同允许迁移的证据、状态、规则版本和依赖锁一起移动。保持文件名大小写与相对路径。禁止同步本机凭据、宿主信任、会话、原始私有数据和绝对路径。新机重测依赖与运行方式。
+
+仅界面专项见 ui-research.md。v4.0 已确认的非界面记录保持不变。

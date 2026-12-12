@@ -15,7 +15,13 @@ import sys
 import tempfile
 import uuid
 
-VERSION = "4.0.0"
+VERSION = "4.1.0"
+
+
+def ui_review(base):
+    import ui_gate
+    return ui_gate.Review(base, sys.modules[__name__])
+
 UI = {"desktop", "web", "mobile", "miniapp"}
 KINDS = sorted(UI | {"cli", "service", "library"})
 AC = re.compile(r"\bAC-\d+\b")
@@ -139,6 +145,18 @@ def inspect(base, deliver=False):
             elif approval.get("hashes", {}).get(file) != digest(p):
                 issues.append(scope + " 未确认当前版本 " + file)
     if ui:
+        try:
+            review = ui_review(base)
+            if deliver:
+                if state.get("ui_seal") != review.results(state):
+                    issues.append("界面落实证据缺失或有变化，需复验并 ui-seal")
+            else:
+                review.design()
+                approved = state["decisions"].get("prototype", {}).get("hashes", {})
+                if any(approved.get(k) != v for k, v in review.files.items()):
+                    issues.append("界面调研或取舍已变化，需重新确认原型")
+        except (ImportError, ValueError, OSError, TypeError, KeyError, AttributeError) as error:
+            issues.append("UI 调研与落实待核验 " + str(error))
         design = local(base, "DESIGN.md")
         plan = local(base, "PLAN.md")
         if not plan.exists() or not re.search(r"\bUI\b|界面|页面", plan.read_text(encoding="utf-8")):
@@ -185,7 +203,9 @@ def inspect(base, deliver=False):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("action", choices=["init", "record", "approve", "check", "deliver", "resume", "doctor", "updates"])
+    p.add_argument("action", choices=["init", "record", "approve", "check", "deliver", "resume", "doctor", "updates", "ui-search", "ui-check", "ui-seal"])
+    p.add_argument("--query")
+    p.add_argument("--domain", default="ux")
     p.add_argument("--root", type=Path, default=Path.cwd())
     p.add_argument("--kind", choices=KINDS)
     p.add_argument("--rev", type=int)
@@ -230,6 +250,23 @@ def main():
         return 0
     base = ledger(args.root.resolve())
     path = local(base, "STATE.json")
+    if action in ("ui-search", "ui-check", "ui-seal"):
+        obj = read(path)
+        if obj["kind"] not in UI:
+            p.error("仅适用于有界面的项目")
+        review = ui_review(base)
+        if action == "ui-search":
+            results = review.search(args.query, args.domain)
+            print(json.dumps(results, ensure_ascii=False, indent=2))
+        elif action == "ui-check":
+            print("调研与取舍记录齐全", list(review.design(prototype=False)))
+        else:
+            if args.rev is None or args.rev != obj["revision"]:
+                p.error("请核对当前 --rev")
+            obj["ui_seal"] = review.results(obj)
+            save(base, obj, args.rev)
+            print("已记录界面验收证据摘要，revision", obj["revision"])
+        return 0
     if action == "init":
         if not args.kind or (args.kind not in UI and not args.reason.strip()):
             p.error("声明交付形态 --kind，无界面项目需 --reason")
@@ -266,8 +303,13 @@ def main():
         else:
             if not args.scope or not (args.confirmation or "").strip():
                 p.error("需 --scope 及用户确认来源与摘要 --confirmation")
-            obj["decisions"][args.scope] = dict(confirmation=args.confirmation,
-                hashes={f: digest(local(base, f)) for f in FILES[args.scope]})
+            hashes = {f: digest(local(base, f)) for f in FILES[args.scope]}
+            if args.scope == "prototype" and obj["kind"] in UI:
+                review = ui_review(base)
+                review.design()
+                hashes.update(review.files)
+                obj.pop("ui_seal", None)
+            obj["decisions"][args.scope] = dict(confirmation=args.confirmation, hashes=hashes)
         save(base, obj, args.rev)
     else:
         if action == "resume":
@@ -282,6 +324,6 @@ def main():
 if __name__ == "__main__":
     try:
         sys.exit(main())
-    except (OSError, ValueError, TypeError, AttributeError, KeyError, subprocess.SubprocessError) as problem:
+    except (ImportError, OSError, ValueError, TypeError, AttributeError, KeyError, subprocess.SubprocessError) as problem:
         print("无法核验", problem, file=sys.stderr)
         sys.exit(2)

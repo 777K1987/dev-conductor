@@ -5,6 +5,8 @@ description: "前端与产品 UI 第 1 步（去 AI 味视觉定调 + 直观原�
 
 # Frontend Design Direction（原型先审 + 去 AI 味 + 人性化表单）
 
+以高级感和人性化为根本。先按 project-conductor 的 references/ui-research.md 结合目标用户、核心任务、设备与限制，选取操作路径匹配的真实产品，再看解决相应设计难点的具体案例，最后运行 gate.py ui-search 关联本地 Skill。先看界面再定风格，说明明确舍弃的做法与原创改造。完成 UI-SOURCES.json 和 UI-DESIGN.json，ui-check 通过后再制作原型。每个关键控件用 data-ui 关联决定。主次与对齐、反馈与恢复、键盘与长文本必须实际验证。
+
 先列页面清单、各页面职责、导航和关键交互，包含加载、空状态、错误、撤销与重试。给出首选风格和备选。所有宿主保留可在浏览器打开的 prototypes/index.html，必须能操作关键路径。工具缺失时用独立 HTML。效果图、ASCII 和文字不能代替可点击原型。确认后写 DESIGN.md 并绑定原型版本。
 
 ## 一、前闸门：接入程序前先出直观原型确认

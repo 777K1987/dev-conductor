@@ -18,7 +18,7 @@ description: >-
 3. **真相高于假绿**：自动化测试只是证据，最终以真实可观测运行结果为准。
 4. **禁静默砍需求**：受外部或平台约束导致某条 `AC` 无法实现时，**严禁静默丢弃**，必须标 `[revised]` 说明卡点并向用户确认。
 
-## v4.0 所有路线共用的开工与交付检查
+## v4.1 所有路线共用的开工与交付检查
 
 - 先分清咨询、规划、独立试验、正式开发、发布。以数据影响、兼容性、权限和可逆性定级。文件数只做参考。一个文件影响共享数据也要升级。纯问答、文案微调和低风险小修跳过重流程。
 - 新项目及中重功能按 ./references/portable.md 操作。先确认唯一项目根，读取 STATE.json 与真实文件，声明最终形态。旧账本先补缺口。多项目不得默认第一个。新项目执行 gate.py init，续接执行 gate.py resume。
@@ -43,7 +43,7 @@ description: >-
 - **路线 A（从 0 到 1 新项目）**：*(按需 `agent-reach`/`find-skills`)* → `grill-me` → `search-first`（必查 GitHub/开源成熟项目拍板）→ *(多模块/后端/数据库接 `api-and-architecture`)* → 工具推荐 → 含 UI 先走 D → writing-plans → 编码 + `test-driven-development` → **证据实测**（Web `webapp-testing` / 桌面 `desktop-ui-craft` + `computer-use` / 小程序 `wechatide-skill`）→ `requesting-code-review` → *(上线接路线 F)*
 - **路线 B（老项目加功能）**：`change-impact` → `grill-me` → `search-first`（🟡/🔴 必查开源成熟方案，🟢 跳过）→ 工具推荐 → 含 UI 先走 D → writing-plans → 编码 + `test-driven-development`（新旧同测）→ **证据实测 + `change-impact` diff 对账** → `requesting-code-review`
 - **路线 C（修 Bug / 防改 A 错 B）**：`systematic-debugging`（只读查报错，跨模块先 `change-impact`，有取舍时 `grill-me` 单问，第三方报错按需 `search-first`/`agent-reach`）→ `test-driven-development`（先红灯复现）→ 最小修复 → **证据实测**（含界面必看真机截图）
-- **路线 D（Web / 桌面 / 小程序 UI 设计与改造）**：`grill-me` → **前闸门**：`frontend-design-direction`（风格推荐拍板 + `generative_ui 或独立 HTML` 出可点击原型确认再落盘 `docs/dev/DESIGN.md`）+ *(桌面叠加 `desktop-ui-craft`)* → `ui-ux-pro-max` + *(选定苹果液态玻璃且 React 18+ 时按需叠加 `glisse`)* → 精准改 UI（100% 消费统一 Token）→ **后闸门**：全端真机截图 5 项红线核查 → *(按需 `emil-design-eng`)*
+- **路线 D（Web / 桌面 / 移动 / 小程序 UI 设计与改造）**：以高级感和人性化为根本。仅在进入 UI 专项调研时按 ./references/ui-research.md 执行。按实际用户、任务、设备和限制动态选取参考，用户举例只作本次启发。先看同类产品的实际操作，再看设计站案例，运行 gate.py ui-search 检索本地 ui-ux-pro-max 并记录取舍。执行 gate.py ui-check 后用 frontend-design-direction 给出原创方向和可点击原型，确认后落实 DESIGN.md 和对应任务。桌面叠加 desktop-ui-craft，符合条件时按需用 glisse。统一视觉规范，实机截图核查并逐项对照成果，执行 gate.py ui-seal，按需用 emil-design-eng。纯后台、小文案及不改变交互的微调不重复 UI 调研。
 - **路线 E（重构 / 提延展性）**：`grill-me` → `api-and-architecture` + `change-impact` → `test-driven-development`（先补安全网）→ `writing-plans` → 小步重构 + 每步跑测 → 更新 `ARCHITECTURE.md`
 - **路线 F（安全审计 / 打包部署上线）**：`grill-me` → `security-and-release` → **证据实测**
 - **路线 G（微信小程序 / 小游戏）**：`grill-me` → `search-first`（新项目/复杂功能查 GitHub/Gitee/DCloud 开源模板与组件）→ 工具推荐 → 路线 D → writing-plans → 编码 + 逻辑单测 → `wechatide-skill` → **证据实测**

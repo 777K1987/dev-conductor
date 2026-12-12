@@ -107,14 +107,14 @@ def main():
         "writing-plans": [r"AC-", r"DESIGN\.md", r"切片"],
         "test-driven-development": [r"Mock"],
         "requesting-code-review": [r"AC", r"DESIGN\.md"],
-        "project-conductor": [r"templates\.md", r"AC-001", r"DESIGN\.md", r"开源"],
+        "project-conductor": [r"templates\.md", r"AC-001", r"DESIGN\.md", r"开源", r"ui-search", r"ui-check", r"ui-seal", r"高级感", r"人性化", r"动态选取参考"],
         "search-first": [r"GitHub", r"Gitee", r"License|协议", r"二开|复用"],
         "codebase-onboarding": [r"ARCHITECTURE\.md"],
         "js-ts-react-patterns": [r"Promise\.all|TypeScript"],
         "modern-python": [r"uv", r"Nuitka"],
         "perf-and-observability": [r"先测量|结构化日志"],
         "desktop-ui-craft": [r"WebView2", r"color-scheme: dark", r"截图"],
-        "frontend-design-direction": [r"generative_ui", r"Operate", r"placeholder"],
+        "frontend-design-direction": [r"generative_ui", r"Operate", r"placeholder", r"UI-SOURCES", r"data-ui"],
     }
     for sname, patterns in contracts.items():
         sraw = (skills_dir / sname / "SKILL.md").read_text(encoding="utf-8")
