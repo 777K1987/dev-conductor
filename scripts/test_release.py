@@ -128,10 +128,12 @@ class Release(unittest.TestCase):
     def test_rule_contract(self):
         skills = install.ROOT/"skills"
         for skill, required in {
-            "project-conductor": ["gate.py check", "gate.py deliver", "STATE.json", "TOOLS.md", "DESIGN.md"],
+            "project-conductor": ["gate.py check", "gate.py deliver", "STATE.json", "TOOLS.md", "DESIGN.md",
+                                  "先体验、后决定", "可操作的小样"],
             "writing-plans": ["gate.py check", "原型"],
             "search-first": ["TOOLS.md", "对话"],
-            "frontend-design-direction": ["prototypes/index.html", "导航"]
+            "frontend-design-direction": ["prototypes/index.html", "导航", "先体验、后决定",
+                                          "可切换、可操作", "气泡按键", "玻璃质感", "界面背景"]
         }.items():
             text = (skills/skill/"SKILL.md").read_text(encoding="utf-8")
             for phrase in required:
