@@ -129,7 +129,8 @@ class Release(unittest.TestCase):
         skills = install.ROOT/"skills"
         for skill, required in {
             "project-conductor": ["gate.py check", "gate.py deliver", "STATE.json", "TOOLS.md", "DESIGN.md",
-                                  "先体验、后决定", "可操作的小样"],
+                                  "先体验、后决定", "可操作的小样", "主动在原型中提供可操作的对比",
+                                  "未经确认不改变其他已完成页面", "共享组件和全局样式"],
             "writing-plans": ["gate.py check", "原型"],
             "search-first": ["TOOLS.md", "对话"],
             "frontend-design-direction": ["prototypes/index.html", "导航", "先体验、后决定",

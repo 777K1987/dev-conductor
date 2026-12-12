@@ -43,9 +43,10 @@ description: >-
 - **路线 A（从 0 到 1 新项目）**：*(按需 `agent-reach`/`find-skills`)* → `grill-me` → `search-first`（必查 GitHub/开源成熟项目拍板）→ *(多模块/后端/数据库接 `api-and-architecture`)* → 工具推荐 → 含 UI 先走 D → writing-plans → 编码 + `test-driven-development` → **证据实测**（Web `webapp-testing` / 桌面 `desktop-ui-craft` + `computer-use` / 小程序 `wechatide-skill`）→ `requesting-code-review` → *(上线接路线 F)*
 - **路线 B（老项目加功能）**：`change-impact` → `grill-me` → `search-first`（🟡/🔴 必查开源成熟方案，🟢 跳过）→ 工具推荐 → 含 UI 先走 D → writing-plans → 编码 + `test-driven-development`（新旧同测）→ **证据实测 + `change-impact` diff 对账** → `requesting-code-review`
 - **路线 C（修 Bug / 防改 A 错 B）**：`systematic-debugging`（只读查报错，跨模块先 `change-impact`，有取舍时 `grill-me` 单问，第三方报错按需 `search-first`/`agent-reach`）→ `test-driven-development`（先红灯复现）→ 最小修复 → **证据实测**（含界面必看真机截图）
-- **路线 D（Web / 桌面 / 移动 / 小程序 UI 设计与改造）**：以高级感和人性化为根本。仅在进入 UI 专项调研时按 ./references/ui-research.md 执行。按实际用户、任务、设备和限制动态选取参考，用户举例只作本次启发，明确设为通用偏好的除外。先看同类产品的实际操作，再看设计站案例，运行 gate.py ui-search 检索本地 ui-ux-pro-max 并记录取舍。
-  - **凡涉及 UI 风格选择，先体验、后决定。** 优先研究气泡按键、玻璃质感、细腻的交互反馈和界面背景如何配合。按项目筛选，不固定风格。通过 gate.py ui-check 后，用 frontend-design-direction 在同一关键场景提供 2～3 套可视化、可操作的小样，说明首选及理由。先让用户实际切换、操作，再询问选择。用户已指定风格时直接提供该方向的可操作预览。
-  - 选定方向后完善可点击原型，确认后落实 DESIGN.md 和对应任务。桌面叠加 desktop-ui-craft，符合条件时按需用 glisse。统一视觉规范，实机截图核查并逐项对照成果，执行 gate.py ui-seal，按需用 emil-design-eng。纯后台、小文案及不改变交互的微调不重复 UI 调研。
+- **路线 D（各端 UI 设计与改造）**：兼顾高级感与人性化。局部改动沿用现有规范，检查共享组件和全局样式的影响，未经确认不改变其他已完成页面的外观或交互。
+  - 按 ./references/ui-research.md 依用户、任务、设备和限制动态选取参考。示例仅限本次，除非明确为通用偏好。依次看同类产品实操、设计站案例，用 gate.py ui-search 查本地 ui-ux-pro-max，记录取舍。纯后台、文案及无交互变化的微调免重复调研。
+  - **UI 风格先体验、后决定。** 通过 gate.py ui-check 后，用 frontend-design-direction 提供同场景 2～3 套可切换、可操作的小样，说明首选理由，体验后再选。已指定风格只演示该方向。优先参考气泡、玻璃、交互反馈与背景搭配。发现能明显简化操作、减少误触或改善反馈的方案，主动在原型中提供可操作的对比供选择，即使沿用原风格。
+  - 可点击原型确认后落实 DESIGN.md 和任务。桌面用 desktop-ui-craft，按需用 glisse、emil-design-eng。实机截图对照验收，执行 gate.py ui-seal。
 - **路线 E（重构 / 提延展性）**：`grill-me` → `api-and-architecture` + `change-impact` → `test-driven-development`（先补安全网）→ `writing-plans` → 小步重构 + 每步跑测 → 更新 `ARCHITECTURE.md`
 - **路线 F（安全审计 / 打包部署上线）**：`grill-me` → `security-and-release` → **证据实测**
 - **路线 G（微信小程序 / 小游戏）**：`grill-me` → `search-first`（新项目/复杂功能查 GitHub/Gitee/DCloud 开源模板与组件）→ 工具推荐 → 路线 D → writing-plans → 编码 + 逻辑单测 → `wechatide-skill` → **证据实测**
