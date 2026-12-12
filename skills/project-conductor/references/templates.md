@@ -56,6 +56,8 @@
 - **去 AI 味禁令**：禁组件写死随机色值；禁蓝紫默认渐变/无意义毛玻璃/假编号/Emoji/假大空文案；必配 Loading/Empty/Error 三态
 ```
 
+- 页面与导航、关键交互、空状态、错误恢复、原型路径 prototypes/index.html 与确认版本。
+
 ## 6. `CHANGELOG.md`（放项目根目录，最新记录放最上方）
 ```markdown
 # 变更日志
@@ -115,3 +117,6 @@ uv.lock
 ```ini
 ledger_dir=custom/ledgers
 ```
+
+## 9. v4 记录
+按 portable.md 操作。TOOLS.md 包含推荐、取舍、费用、安装、数据。STATE.json 用 gate.py 更新。PLAN.md 每条任务和 AC 同行，保留 UI 任务。PROGRESS.md 记录进度，VERIFICATION.md 关联实测证据。

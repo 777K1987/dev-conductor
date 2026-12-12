@@ -5,6 +5,8 @@ description: "前端与产品 UI 第 1 步（去 AI 味视觉定调 + 直观原�
 
 # Frontend Design Direction（原型先审 + 去 AI 味 + 人性化表单）
 
+先列页面清单、各页面职责、导航和关键交互，包含加载、空状态、错误、撤销与重试。给出首选风格和备选。所有宿主保留可在浏览器打开的 prototypes/index.html，必须能操作关键路径。工具缺失时用独立 HTML。效果图、ASCII 和文字不能代替可点击原型。确认后写 DESIGN.md 并绑定原型版本。
+
 ## 一、前闸门：接入程序前先出直观原型确认
 
 1. **先定模式再定调（源自 `pbakaus/impeccable`）**：

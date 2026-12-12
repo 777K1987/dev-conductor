@@ -1,9 +1,9 @@
 {
   "name": "dev-conductor",
   "displayName": "Dev Conductor（项目研发总控）",
-  "version": "3.9.0",
+  "version": "4.0.0",
   "logo": "assets/logo.svg",
-  "description": "低 Token 全生命周期研发总控插件（原生 hooks.json 确定性自动续接与抗压缩防失忆）：以 project-conductor 为唯一入口，覆盖 ≥95% 信心单问澄清、开源成熟方案调研与先查后写、UI 风格推荐与原型先审/真机截图验收、架构与数据库迁移、改前影响面、TDD、根因排错、安全发版及 6 个专项专家库（老项目摸底 / JS·TS·React / 苹果液态玻璃 glisse / Python 3.13 / 桌面 UI 防错位 / 性能与日志）。",
+  "description": "项目研发总控。按最终交付物核对工具、界面、授权和实测证据。支持多宿主独立安装、项目迁移和修订冲突检测。",
   "suggestedPrompts": [
     "用 project-conductor 帮我从零规划并开发一个新项目，先用 grill-me 一次一问理清需求",
     "用 project-conductor 帮我给当前项目加新功能，先做 change-impact 影响面盘点再写测试实现",

@@ -14,13 +14,15 @@ import json
 import os
 import re
 import sys
-import tempfile
+import uuid
+sys.dont_write_bytecode = True
+import gate
 import time
 from pathlib import Path
 
 PLUGIN_ROOT = Path(__file__).resolve().parent.parent
 SKILL_PATH = str(PLUGIN_ROOT / "skills" / "project-conductor" / "SKILL.md")
-LEDGER_FILES = ("SPEC.md", "ARCHITECTURE.md", "PLAN.md", "PROGRESS.md", "DESIGN.md")
+LEDGER_FILES = ("STATE.json", "SPEC.md", "ARCHITECTURE.md", "PLAN.md", "PROGRESS.md", "DESIGN.md")
 MARKER_FILE = ".dev-conductor"
 LONG_CONTEXT_TURN_THRESHOLD = 8
 LONG_CONTEXT_STEP_THRESHOLD = 25
@@ -32,7 +34,7 @@ SKIP_SUBDIRS = {
 MAX_TRANSCRIPT_BYTES = 20 * 1024 * 1024
 
 EXIT_RE = re.compile(
-    r"(退出|关闭|停用|禁用|取消|不用|不要用|不想用|别用|不再用|不要使用|不想使用|别使用|停止使用|不再使用)\s*(项目研发)?(总控|project-conductor|dev-conductor)",
+    r"(?<!不要)(?<!请勿)(退出|不要启用|关闭|停用|禁用|取消|不用|不要用|不想用|别用|不再用|不要使用|不想使用|别使用|停止使用|不再使用)\s*(项目研发)?(总控(?!制|台|器|室)|project-conductor|dev-conductor)",
     re.IGNORECASE,
 )
 BYPASS_RE = re.compile(r"(直接改|跳过总控|跳过流程|不走流程|不用走流程)")
@@ -97,11 +99,14 @@ def load_non_dev_regex() -> re.Pattern | None:
 
 
 def is_explicit_on(user_input: str) -> bool:
+    if re.match(r"^(?:@|请)?总控[，,、:：！!\s]", user_input):
+        return True
     if SLASH_ON_RE.search(user_input):
         return True
     if EXIT_RE.search(user_input) or META_QUESTION_RE.search(user_input):
         return False
-    return bool(EXPLICIT_ON_RE.search(user_input))
+    return bool(EXPLICIT_ON_RE.search(user_input) or re.match(
+        r"^(?:@|请|呼叫|唤醒|请帮我|帮我|麻烦|启用|叫)?总控(?!制|器|室|台|中心|开关)", user_input))
 
 
 def emit_json(obj: dict) -> None:
@@ -130,7 +135,7 @@ def build_budget_warning(turns: int, steps_since_cp: int = 0, bytes_since_cp: in
 def build_micro_anchor(turns: int, steps_since_cp: int = 0, bytes_since_cp: int = 0) -> str:
     base = (
         "[dev-conductor 持续生效] 请守三档分流；遇新项目/新功能/UI大改必先亮路线图、"
-        "走 grill-me/开源调研/原型门禁、按需读子Skill并做 AC 对账（纯问答/直接改放行）。"
+        "走单问/开源调研/工具推荐/原型确认，执行 gate.py check 和 AC 对账（纯问答/直接改放行）。"
     )
     return base + build_budget_warning(turns, steps_since_cp, bytes_since_cp)
 
@@ -140,10 +145,12 @@ def get_state_path(payload: dict) -> Path:
     if base:
         state_dir = Path(base) / "hook-state"
     else:
-        state_dir = Path(tempfile.gettempdir()) / "dev-conductor-hook-state"
+        state_dir = Path(__file__).resolve().parent / "hook-state"
     state_dir.mkdir(parents=True, exist_ok=True)
-    raw_cid = str(payload.get("conversationId") or payload.get("cascadeId") or "").strip()
-    safe_cid = re.sub(r"[^A-Za-z0-9_-]", "", raw_cid) or "default"
+    raw_cid = str(payload.get("conversationId") or payload.get("cascadeId") or payload.get("session_id") or "").strip()
+    if not raw_cid:
+        raise ValueError("missing session id")
+    safe_cid = hashlib.sha256(raw_cid.encode()).hexdigest()
     return state_dir / f"{safe_cid}.json"
 
 
@@ -168,6 +175,9 @@ def load_state(state_path: Path) -> dict:
                 return data
         except Exception:
             pass
+    # Carry forward the previous Codex marker only until this session writes v4 state.
+    if not state_path.exists() and (state_path.parent.parent / "sessions" / state_path.stem).is_file():
+        default_state["active"] = True
     return default_state
 
 
@@ -178,80 +188,40 @@ def save_state(state_path: Path, state: dict) -> None:
     os.replace(tmp, state_path)
 
 
-def _parse_marker_ledger_dir(marker_path: Path) -> str | None:
-    try:
-        raw = marker_path.read_bytes()[:4096].decode("utf-8", errors="replace").strip()
-        if not raw:
-            return None
-        if raw.startswith("{"):
-            obj = json.loads(raw)
-            if isinstance(obj, dict) and obj.get("ledger_dir"):
-                return str(obj["ledger_dir"]).strip().strip('"').strip("'")
-            return None
-        for line in raw.splitlines():
-            s = line.strip()
-            if not s or s.startswith("#"):
-                continue
-            if "=" in s:
-                k, v = s.split("=", 1)
-                if k.strip().lower() in ("ledger_dir", "ledger", "dir", "path"):
-                    val = v.strip().strip('"').strip("'")
-                    if val:
-                        return val
-            else:
-                return s.strip('"').strip("'")
-    except Exception:
-        return None
-    return None
+class AmbiguousProject(ValueError):
+    pass
 
 
 def find_dev_ledgers(payload: dict) -> tuple[str | None, list[str], str]:
-    candidates: list[str] = []
-    ws = payload.get("workspacePaths")
-    if isinstance(ws, list):
-        candidates.extend(str(p) for p in ws if p)
-    if not candidates:
-        cwd = payload.get("cwd")
-        if cwd:
-            candidates.append(str(cwd))
+    paths = payload.get("workspacePaths") or []
+    cwd = payload.get("cwd")
+    roots = ([Path(cwd)] if cwd else []) + [Path(x) for x in paths if x]
+    matches = {}
 
-    for root_str in candidates:
-        root_path = Path(root_str)
-        # 1. 标准 <ws>/docs/dev/
-        dev_dir = root_path / "docs" / "dev"
-        if dev_dir.is_dir():
-            found = [name for name in LEDGER_FILES if (dev_dir / name).is_file()]
-            if found:
-                return root_str, found, "docs/dev"
+    def probe(root, prefix=""):
+        base = gate.ledger(root)
+        files = [file for file in LEDGER_FILES if (base / file).is_file()]
+        marked = (root / MARKER_FILE).is_file()
+        if files or marked:
+            label = (MARKER_FILE + " -> " if marked else "") + base.relative_to(root).as_posix()
+            matches[root] = (str(root), files, prefix + label)
 
-        # 2. 项目根 <ws>/.dev-conductor 标记文件
-        marker_path = root_path / MARKER_FILE
-        if marker_path.is_file() and not marker_path.is_symlink():
-            custom_dir = _parse_marker_ledger_dir(marker_path)
-            if custom_dir:
-                p = Path(custom_dir)
-                resolved = p if p.is_absolute() else (root_path / p)
-                found = [name for name in LEDGER_FILES if (resolved / name).is_file()] if resolved.is_dir() else []
-                return root_str, found, f"{MARKER_FILE} -> {custom_dir}"
-            found = [name for name in LEDGER_FILES if (dev_dir / name).is_file()] if dev_dir.is_dir() else []
-            return root_str, found, MARKER_FILE
-
-        # 3. 1 层子目录 <ws>/<child>/docs/dev/
-        if root_path.is_dir():
-            try:
-                children = sorted(
-                    (c for c in root_path.iterdir() if c.is_dir() and not c.name.startswith(".") and c.name not in SKIP_SUBDIRS),
-                    key=lambda p: p.name,
-                )[:50]
-                for child in children:
-                    sub_dev = child / "docs" / "dev"
-                    if sub_dev.is_dir():
-                        found = [name for name in LEDGER_FILES if (sub_dev / name).is_file()]
-                        if found:
-                            return str(child), found, f"{child.name}/docs/dev"
-            except Exception:
-                pass
-    return None, [], ""
+    for root in roots:
+        probe(root.resolve())
+        if matches and cwd and root == Path(cwd):
+            return next(iter(matches.values()))
+    if not matches:
+        for root in roots:
+            if not root.is_dir():
+                continue
+            for child in root.resolve().iterdir():
+                if child.name.startswith(".") or child.name in SKIP_SUBDIRS or child.is_symlink():
+                    continue
+                if child.is_dir() and child.resolve().parent == root.resolve():
+                    probe(child, child.name + "/")
+    if len(matches) > 1:
+        raise AmbiguousProject()
+    return next(iter(matches.values()), (None, [], ""))
 
 
 def inspect_transcript(payload: dict) -> tuple[int, int, int]:
@@ -269,10 +239,10 @@ def inspect_transcript(payload: dict) -> tuple[int, int, int]:
         bytes_since_cp = 0
         with path.open("rb") as f:
             for raw_line in f:
-                if b'"CHECKPOINT"' in raw_line or b'"CONTEXT_COMPACTION"' in raw_line:
+                if any(tag in raw_line for tag in (b'"CHECKPOINT"', b'"CONTEXT_COMPACTION"', b'"compacted"')):
                     try:
                         obj = json.loads(raw_line.decode("utf-8", errors="replace"))
-                        if obj.get("type") in ("CHECKPOINT", "CONTEXT_COMPACTION"):
+                        if obj.get("type") in ("CHECKPOINT", "CONTEXT_COMPACTION", "compacted"):
                             compactions += 1
                             steps_since_cp = 0
                             bytes_since_cp = 0
@@ -318,15 +288,25 @@ def handle_session_start(payload: dict, state_path: Path, state: dict) -> dict:
 
 
 def handle_pre_invocation(payload: dict, state_path: Path, state: dict) -> dict:
-    user_input = str(payload.get("lastUserInput") or "").strip()
-    input_hash = hashlib.blake2s(user_input.encode("utf-8"), digest_size=8).hexdigest()
+    user_input = cleaned(payload.get("lastUserInput", ""))
+    turn = payload.get("turn_id") or payload.get("turnId") or payload.get("event_id")
+    if turn is None and payload.get("hook_event_name"):
+        turn = uuid.uuid4().hex
+    key = str(turn) if turn is not None else user_input
+    if not turn and payload.get("transcriptPath"):
+        # Hosts with no turn id can still distinguish identical user events.
+        log = Path(payload["transcriptPath"])
+        if log.is_file() and not log.is_symlink() and log.stat().st_size <= MAX_TRANSCRIPT_BYTES:
+            with log.open("rb") as stream:
+                key += ":" + str(sum(b'"USER_INPUT"' in line for line in stream))
+    input_hash = hashlib.blake2s(key.encode(), digest_size=8).hexdigest()
     cp_count, steps_since_cp, bytes_since_cp = inspect_transcript(payload)
 
     is_new_turn = input_hash != state.get("lastInjectedHash", "")
     compacted = cp_count > int(state.get("lastCompactionCount", 0))
 
     # 分支 A：退出总控（最高优先级）
-    if user_input and EXIT_RE.search(user_input):
+    if user_input and EXIT_RE.search(user_input) and not re.search(r"(怎么|如何|是否|怎样).{0,8}(退出|关闭|停用)总控", user_input):
         state["active"] = False
         state["explicitDisabled"] = True
         state["reason"] = ""
@@ -344,7 +324,7 @@ def handle_pre_invocation(payload: dict, state_path: Path, state: dict) -> dict:
         return {}
 
     # 分支 B：显式开机
-    if user_input and is_explicit_on(user_input):
+    if user_input and is_explicit_on(user_input) and not BYPASS_RE.search(user_input):
         was_active = bool(state.get("active"))
         was_prompted = bool(state.get("promptedInCurrentContext"))
         was_bypassed = bool(state.get("bypassedLastTurn"))
@@ -378,17 +358,18 @@ def handle_pre_invocation(payload: dict, state_path: Path, state: dict) -> dict:
             return inject_msg(
                 f"[dev-conductor 已激活 · 显式开机{cp_note}] 本轮必须严格执行 project-conductor 总控流程："
                 f"先 read_file 读取 {SKILL_PATH}（若本轮尚未读取），按三档分流并亮出路线图，"
-                f"遵守 grill-me 单问澄清、必测与 AC 对账门禁。{ledger_note}{warn}"
+                f"遵守 单问澄清、选型与界面确认、gate.py 检查和 AC 对账。{ledger_note}{warn}"
             )
         save_state(state_path, state)
         return {}
 
     # 分支 C：单轮放行
     if user_input and BYPASS_RE.search(user_input):
-        if state.get("active") and is_new_turn:
+        if is_new_turn:
             state["lastInjectedHash"] = input_hash
             state["lastCompactionCount"] = cp_count
             state["bypassedLastTurn"] = True
+            state["skipTurn"] = payload.get("turn_id")
             state["promptedInCurrentContext"] = False
             save_state(state_path, state)
             return inject_msg("[dev-conductor 本轮放行] 用户要求直接修改，本轮跳过总控流程直接处理。")
@@ -457,26 +438,91 @@ def handle_pre_invocation(payload: dict, state_path: Path, state: dict) -> dict:
     return {}
 
 
-def main() -> None:
+def cleaned(text):
+    text = re.sub(r"\x60{3}[\s\S]*?(?:\x60{3}|$)|(?m:^[ \t]*>.*$)", "", str(text))
+    return re.sub(r'“[^”\n]*”|「[^」\n]*」|\x60[^\x60\n]*\x60|"[^"\n]*"', "", text).strip()
+
+
+def guard(payload, state):
+    if payload.get("tool_name") != "apply_patch" or state.get("explicitDisabled") or (
+            state.get("bypassedLastTurn") and state.get("skipTurn") == payload.get("turn_id")):
+        return {}
+    cwd = Path(payload["cwd"]).resolve()
+    patch = payload.get("tool_input", {}).get("command", "")
+    for name in re.findall(r"^\*\*\* (?:Add File|Update File|Delete File|Move to): (.+)$", patch, re.M):
+        path = (cwd / name.strip()).resolve()
+        for root in path.parents:
+            base = gate.ledger(root)
+            if not (base / "STATE.json").is_file():
+                continue
+            if path == base / "STATE.json":
+                return {"hookSpecificOutput": {"hookEventName": "PreToolUse",
+                    "permissionDecision": "deny", "permissionDecisionReason": "请通过 gate.py record 或 approve 核对修订号。"}}
+            if path.is_relative_to(base) or path.name in ("README.md", "CHANGELOG.md", ".dev-conductor"):
+                break
+            try:
+                errors = gate.inspect(base)
+            except (ValueError, OSError, AttributeError, TypeError, KeyError):
+                errors = ["项目记录无法核验"]
+            if errors:
+                return {"hookSpecificOutput": {"hookEventName": "PreToolUse",
+                    "permissionDecision": "deny",
+                    "permissionDecisionReason": "Dev Conductor: 请先核对 gate.py check。" + "；".join(errors[:6])}}
+            break
+    return {}
+
+
+def dispatch(payload):
+    event = payload.get("hook_event_name") or payload.get("hookEventName")
+    native = event in ("UserPromptSubmit", "BeforeAgent")
+    if not native and event not in ("SessionStart", "PreInvocation", "PreToolUse"):
+        return {}
+    path = get_state_path(payload)
+    state = load_state(path)
+    if event == "PreToolUse":
+        return guard(payload, state)
+    if native:
+        if payload.get("turn_id") is not None:
+            token = hashlib.sha256(str(payload["turn_id"]).encode()).hexdigest()
+            if token in state.get("seen", []):
+                return {}
+            state["seen"] = (state.get("seen", []) + [token])[-32:]
+        payload["lastUserInput"] = payload.get("prompt", "")
+        if payload.get("transcript_path"):
+            payload["transcriptPath"] = payload["transcript_path"]
     try:
-        raw = sys.stdin.buffer.read().decode("utf-8", errors="replace")
-        if raw.startswith("\ufeff"):
-            raw = raw[1:]
-        payload = json.loads(raw) if raw.strip() else {}
-        if not isinstance(payload, dict):
-            emit_json({})
-            return
-
-        event = str(payload.get("hookEventName") or "").strip()
-        state_path = get_state_path(payload)
-        state = load_state(state_path)
-
         if event == "SessionStart":
-            emit_json(handle_session_start(payload, state_path, state))
-        elif event == "PreInvocation":
-            emit_json(handle_pre_invocation(payload, state_path, state))
+            result = handle_session_start(payload, path, state)
         else:
-            emit_json({})
+            result = handle_pre_invocation(payload, path, state)
+    except AmbiguousProject:
+        result = inject_msg("[dev-conductor] 匹配多个项目。研发操作前请确认唯一项目根，不要猜测或改动文件。")
+    if not result or not native:
+        return result
+    text = result["injectSteps"][0]["systemMessage"]["systemMessage"]
+    if state.get("active") and not state.get("bypassedLastTurn") and "匹配多个" not in text:
+        try:
+            root, _, _ = find_dev_ledgers(payload)
+            if root:
+                base = gate.ledger(Path(root))
+                if (base / "STATE.json").is_file():
+                    errors = gate.inspect(base)
+                    if errors:
+                        text += f" 正式开发前有 {len(errors)} 项待核验，先运行 gate.py check。"
+                else:
+                    text += " 旧账本须先核对最终交付形态、工具和界面，正式开发前补建 STATE.json。"
+        except (ValueError, OSError, KeyError, TypeError, AttributeError):
+            text += " 项目状态未核实，先复查账本。"
+    output = {"additionalContext": text}
+    if event != "BeforeAgent":
+        output["hookEventName"] = event
+    return {"hookSpecificOutput": output}
+
+
+def main():
+    try:
+        payload = json.loads(sys.stdin.buffer.read().decode("utf-8-sig"))
+        emit_json(dispatch(payload) if isinstance(payload, dict) else {})
     except Exception:
         emit_json({})
 
