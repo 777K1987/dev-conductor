@@ -1,5 +1,20 @@
 # Dev Conductor 变更日志
 
+## [v5.0.0] - 2026-12-26
+- **主线重构为极简去叠甲架构（基于 `v4.1.2` 演进，移除重型 `gate.py / ui_gate.py` 拦截器，全面提纯）**：
+  - 将 `project-conductor/SKILL.md` 瘦身至极薄路由地图（`≤10.5 KB`），同步压缩 `rules/AGENTS.md`（`≤2.4 KB`），在 `scripts/audit_plugin.py`（9/9 项）内置防膨胀体积上限守卫，负面禁令词大幅转为高信噪比正面原则。
+- **本机硬件与工具链实时体检（`project_probe.py --env`）与量机最优工具选型**：
+  - 新增纯标准库 0-Token 探针 `scripts/project_probe.py`（1 秒输出技术栈、真实命令、目录骨架、账本状态与 `AC` 缺口），支持 `--env` 同步探测 OS/CPU/内存/磁盘剩余/独显或核显虚拟显示及已装工具链（含 Windows WebView2），输出客观量机选型提示。
+  - 升级 `search-first` 与 `desktop-ui-craft`：确立“体验与流畅高于零依赖”，结合本机实测条件选对口现代栈，无独显/核显与虚拟显示自动克制大面积实时毛玻璃与 60FPS 软绘动画；打通「本机已装 → `search_marketplace` → `find-skills`」三级能力外延。
+- **去叠甲设计内核 + 天生不卡顿前置架构 + 4 条人性化操作标准 + `/simplify` 减法提纯**：
+  - 升级 `api-and-architecture`、`perf-and-observability`、`systematic-debugging`、`writing-plans` 与 `requesting-code-review`：固化数据结构消灭分支、`Parse, Don't Validate`、UI 主线程永不阻塞（>300ms 配进度与取消）、首屏秒开与大列表分页、目标倒推薄垂直切片与 `/simplify` 减法审查。
+  - 升级 `frontend-design-direction`、`desktop-ui-craft` 与 `webapp-testing`：补齐“一步直达、记住用户习惯、点击即时回音、现代组件控件”4 条操作人性化标准。
+- **交付前“真实功能 + 体感实测 + 自动自愈”全档位闭环**：
+  - 全档位默认用真实入口直接跑一遍改动功能，核查启动耗时、点击不假死、流程顺手与界面无错位；发现问题先自动定位根因修复并复测（同一根因最多自愈 2 轮）。
+- **钩子根因修复与跨宿主安装器升级**：
+  - `scripts/conductor_hook.py` 新增句首自然呼唤（“总控，…”）、退出表达（“总控不用了”）与基于 transcript `stat` 的同轮 O(1) 短路。
+  - `scripts/install.py` 与 `install.ps1` 根治 Windows 子进程 PATH 缺失 `python` 导致的钩子 fail-open（源码仓保持纯净可移植，安装至 Antigravity 时自动锁定稳定解释器路径），并在安装至 `codex` / `gemini-cli` / `agents` 时同步 `project_probe.py`（全套单测 25 项通过）。
+
 ## [v4.1.2] - 2026-12-12
 - 将交互改进建议并入现有原型，方便用户直接对比。局部改动须检查共享组件和全局样式的影响，未经确认保持其他已完成页面不变。
 - 精简总控 UI 规则，沿用现有确认流程。

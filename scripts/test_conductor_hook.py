@@ -725,8 +725,8 @@ class TestConductorHook(unittest.TestCase):
             )
             self.assertEqual(res_silent, {}, msg=f"Should stay silent for: {phrase}")
 
-        # 3. “不想用/别用/不要使用总控”必须触发退出而非反向开机
-        for idx, phrase in enumerate(("我不想用总控了", "别用总控", "不要使用总控")):
+        # 3. “不想用/别用/不要使用总控”与“总控不用了”必须触发退出而非反向开机
+        for idx, phrase in enumerate(("我不想用总控了", "别用总控", "不要使用总控", "总控不用了")):
             res_exit = run_hook(
                 {
                     "hookEventName": "PreInvocation",
@@ -739,6 +739,33 @@ class TestConductorHook(unittest.TestCase):
             msg = extract_msg(res_exit)
             self.assertIn("已退出", msg, msg=f"Should exit for: {phrase}")
             self.assertNotIn("显式开机", msg, msg=f"Must not activate for: {phrase}")
+
+    def test_19_leading_vocative_activates_and_meta_stays_silent(self):
+        # 句首自然呼唤总控应精准激活
+        for idx, phrase in enumerate(("总控，我需要对你进行升级", "总控帮我修个 Bug", "总控：排查一下登录接口")):
+            res = run_hook(
+                {
+                    "hookEventName": "PreInvocation",
+                    "conversationId": f"c19_on_{idx}",
+                    "workspacePaths": [str(self.ws_empty)],
+                    "lastUserInput": phrase,
+                },
+                self.plugin_data,
+            )
+            self.assertIn("显式开机", extract_msg(res), msg=f"Should activate for: {phrase}")
+
+        # 句首问句仍须静默
+        for idx, phrase in enumerate(("总控生效了吗？", "总控是什么", "总控怎么用")):
+            res = run_hook(
+                {
+                    "hookEventName": "PreInvocation",
+                    "conversationId": f"c19_no_{idx}",
+                    "workspacePaths": [str(self.ws_empty)],
+                    "lastUserInput": phrase,
+                },
+                self.plugin_data,
+            )
+            self.assertEqual(res, {}, msg=f"Should stay silent for meta question: {phrase}")
 
 
 if __name__ == "__main__":

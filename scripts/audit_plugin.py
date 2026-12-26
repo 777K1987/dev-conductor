@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Mechanical self-audit for dev-conductor plugin (0 Token overhead for the agent).
-Checks 7 invariants and exits non-zero if any check fails.
+Checks 9 invariants (including anti-bloat budgets) and exits non-zero if any check fails.
 """
 
 import ast
@@ -42,16 +42,20 @@ def main():
     except Exception as e:
         failures.append(f"[1] plugin.json invalid: {e}")
 
-    # 2. rules/AGENTS.md check
+    # 2. rules/AGENTS.md check & anti-bloat budget
     agents_path = ROOT / "rules" / "AGENTS.md"
     if not agents_path.is_file():
         failures.append("[2] rules/AGENTS.md missing")
     else:
-        first_line = agents_path.read_text(encoding="utf-8").splitlines()[0].strip()
+        agents_raw = agents_path.read_text(encoding="utf-8")
+        first_line = agents_raw.splitlines()[0].strip()
         if first_line == "---":
             failures.append("[2] rules/AGENTS.md must NOT have YAML frontmatter")
+        agents_size = agents_path.stat().st_size
+        if agents_size > 2400:
+            failures.append(f"[2] rules/AGENTS.md exceeds anti-bloat budget 2.4KB ({agents_size} bytes)")
 
-    # 3. Skills frontmatter & size <= 24KB
+    # 3. Skills frontmatter & size budget (project-conductor <= 10.5KB, others <= 24KB)
     skills_dir = ROOT / "skills"
     skill_dirs = sorted([d for d in skills_dir.iterdir() if d.is_dir()], key=lambda p: p.name)
     total_skill_bytes = 0
@@ -65,7 +69,9 @@ def main():
         raw = sm.read_text(encoding="utf-8")
         size = sm.stat().st_size
         total_skill_bytes += size
-        if size > 24000:
+        if d.name == "project-conductor" and size > 10500:
+            failures.append(f"[3] project-conductor/SKILL.md exceeds anti-bloat budget 10.5KB ({size} bytes)")
+        elif size > 24000:
             failures.append(f"[3] {d.name}/SKILL.md exceeds 24KB ({size} bytes)")
         fm_match = re.match(r"^---\s*\n(.*?)\n---", raw, re.DOTALL)
         if not fm_match:
@@ -104,17 +110,23 @@ def main():
     # 7. Cross-skill contract check
     contracts = {
         "grill-me": [r"AC-"],
-        "writing-plans": [r"AC-", r"DESIGN\.md", r"切片"],
+        "writing-plans": [r"AC-", r"DESIGN\.md", r"切片", r"真实功能"],
         "test-driven-development": [r"Mock"],
-        "requesting-code-review": [r"AC", r"DESIGN\.md"],
-        "project-conductor": [r"templates\.md", r"AC-001", r"DESIGN\.md", r"开源", r"ui-search", r"ui-check", r"ui-seal", r"高级感", r"人性化", r"动态选取参考"],
-        "search-first": [r"GitHub", r"Gitee", r"License|协议", r"二开|复用"],
-        "codebase-onboarding": [r"ARCHITECTURE\.md"],
+        "requesting-code-review": [r"AC", r"DESIGN\.md", r"/simplify"],
+        "project-conductor": [
+            r"templates\.md", r"AC-001", r"DESIGN\.md", r"开源",
+            r"project_probe\.py", r"--env", r"自愈|自动.*修", r"/simplify", r"find-skills",
+        ],
+        "search-first": [r"GitHub", r"Gitee", r"License|协议", r"二开|复用", r"find-skills", r"search_marketplace", r"--env"],
+        "api-and-architecture": [r"Parse, Don't Validate", r"数据结构", r"主线程"],
+        "systematic-debugging": [r"真实.*复测|真实入口", r"根因"],
+        "webapp-testing": [r"自愈|自动修", r"真实", r"卡顿"],
+        "codebase-onboarding": [r"ARCHITECTURE\.md", r"project_probe\.py"],
         "js-ts-react-patterns": [r"Promise\.all|TypeScript"],
         "modern-python": [r"uv", r"Nuitka"],
-        "perf-and-observability": [r"先测量|结构化日志"],
-        "desktop-ui-craft": [r"WebView2", r"color-scheme: dark", r"截图"],
-        "frontend-design-direction": [r"generative_ui", r"Operate", r"placeholder", r"UI-SOURCES", r"data-ui"],
+        "perf-and-observability": [r"先测量|结构化日志", r"根因"],
+        "desktop-ui-craft": [r"WebView2", r"color-scheme: dark", r"截图", r"自愈|自动修", r"--env"],
+        "frontend-design-direction": [r"generative_ui", r"Operate", r"placeholder", r"核显|无独显"],
     }
     for sname, patterns in contracts.items():
         sraw = (skills_dir / sname / "SKILL.md").read_text(encoding="utf-8")
@@ -149,13 +161,23 @@ def main():
         except Exception as e:
             failures.append(f"[8] scripts/conductor_hook.py syntax error: {e}")
 
+    # 9. Project probe helper script check
+    probe_script = ROOT / "scripts" / "project_probe.py"
+    if not probe_script.is_file():
+        failures.append("[9] scripts/project_probe.py missing")
+    else:
+        try:
+            ast.parse(probe_script.read_text(encoding="utf-8"))
+        except Exception as e:
+            failures.append(f"[9] scripts/project_probe.py syntax error: {e}")
+
     print(f"dev-conductor v{pj.get('version', '?')} | skills={len(skill_dirs)} | totalSkillMd={total_skill_bytes} bytes (~{total_skill_bytes/1024:.1f} KB) | refDocs={total_refs}")
     if failures:
         print(f"AUDIT FAILED ({len(failures)} issues):")
         for f in failures:
             print(f"  - {f}")
         sys.exit(1)
-    print("AUDIT PASSED: 8/8 checks green.")
+    print("AUDIT PASSED: 9/9 checks green.")
 
 
 if __name__ == "__main__":

@@ -1,9 +1,9 @@
 {
   "name": "dev-conductor",
   "displayName": "Dev Conductor（项目研发总控）",
-  "version": "4.1.2",
+  "version": "5.0.0",
   "logo": "assets/logo.svg",
-  "description": "项目研发总控。按最终交付物核对工具、界面、授权和实测证据。支持多宿主独立安装、项目迁移和修订冲突检测。",
+  "description": "极简去叠甲、量机选型与工具赋能的全生命周期研发总控插件（hooks.json 确定性续接 + project_probe --env 硬件/工具链速览 + 交付前功能与流畅度自愈）：以极薄 project-conductor 地图为入口，整合单问定目标、结合电脑实测条件的最优框架选型与 Find Skill 能力外延、主线程不阻塞深模块架构、人性化 UX、/simplify 减法审查与全端真机实测闭环。",
   "suggestedPrompts": [
     "用 project-conductor 帮我从零规划并开发一个新项目，先用 grill-me 一次一问理清需求",
     "用 project-conductor 帮我给当前项目加新功能，先做 change-impact 影响面盘点再写测试实现",

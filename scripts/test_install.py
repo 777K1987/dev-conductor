@@ -41,7 +41,28 @@ class TestInstall(unittest.TestCase):
         self.assertTrue((dst / "hooks.json").is_file())
         self.assertTrue((dst / "rules" / "AGENTS.md").is_file())
         self.assertTrue((dst / "skills" / "project-conductor" / "SKILL.md").is_file())
+        self.assertTrue((dst / "scripts" / "project_probe.py").is_file())
         self.assertEqual(list(dst.rglob("*.pyc")), [])
+
+        # 验证安装后 hooks.json 中的命令能在目标目录真实执行（不会因 PATH 缺 python 静默失效）
+        import json
+        import os
+        hooks_data = json.loads((dst / "hooks.json").read_text(encoding="utf-8"))
+        cmd = hooks_data["dev-conductor-trigger"]["PreInvocation"][0]["command"]
+        hook_env = os.environ.copy()
+        hook_env["PLUGIN_DATA"] = str(self.home / "plugin-data")
+        proc = subprocess.run(
+            cmd,
+            shell=True,
+            cwd=str(dst),
+            env=hook_env,
+            input='{"hookEventName":"PreInvocation","conversationId":"inst-test","lastUserInput":"总控，帮我看看"}',
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=True,
+        )
+        self.assertIn("显式开机", proc.stdout)
 
         run_install("--target", "antigravity", "--home", str(self.home), "--uninstall")
         self.assertFalse(dst.exists())
@@ -59,8 +80,11 @@ class TestInstall(unittest.TestCase):
         run_install("--target", "codex,gemini-cli,agents", "--home", str(self.home))
 
         self.assertTrue((self.home / ".codex" / "skills" / "project-conductor" / "SKILL.md").is_file())
+        self.assertTrue((self.home / ".codex" / "skills" / "project-conductor" / "scripts" / "project_probe.py").is_file())
         self.assertTrue((self.home / ".gemini" / "skills" / "project-conductor" / "SKILL.md").is_file())
+        self.assertTrue((self.home / ".gemini" / "skills" / "project-conductor" / "scripts" / "project_probe.py").is_file())
         self.assertTrue((self.home / ".agents" / "skills" / "project-conductor" / "SKILL.md").is_file())
+        self.assertTrue((self.home / ".agents" / "skills" / "project-conductor" / "scripts" / "project_probe.py").is_file())
         self.assertTrue((self.home / ".agents" / "dev-conductor-AGENTS.md").is_file())
 
         codex_text = codex_agents.read_text(encoding="utf-8")
