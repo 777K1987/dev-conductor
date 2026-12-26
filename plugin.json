@@ -1,7 +1,7 @@
 {
   "name": "dev-conductor",
   "displayName": "Dev Conductor（项目研发总控）",
-  "version": "5.1.0",
+  "version": "5.2.0",
   "logo": "assets/logo.svg",
   "description": "极简去叠甲、量机选型与工具赋能的全生命周期研发总控插件（hooks.json 确定性续接 + Stop 省 Token 视觉门禁 + project_probe --env + 0 依赖 visual_audit 白边体检）：以极薄 project-conductor 地图为入口，整合单问定目标、量机最优框架选型、主线程不阻塞深模块架构、人性化 UX、/simplify 减法审查与按需分级真机视觉自愈闭环。",
   "suggestedPrompts": [

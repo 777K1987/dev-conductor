@@ -29,4 +29,10 @@ description: >-
 2. **数据库建表与无损迁移**：表配显式主键、`created_at`/`updated_at` 与必要索引；演进优先可空或带默认值字段；破坏性改列走 **扩展 → 回填 → 切换 → 清理** 并备好回滚步骤。
 3. **错误清晰暴露（Fail Fast & Loud）**：内部尽早暴露上下文，对外给可读人话提示，外部调用必设超时。关键边界与表结构同步写入 `docs/dev/ARCHITECTURE.md`。
 
+## 四、按需深度重构审视（仅限路线 E 或用户显式要求瘦身时启用）
+
+1. **“删半代码”极限评估**：先审视能否在不破坏外部行为的前提下砍掉 **30%~50% 冗余实现**（薄透传壳、死分支、重复状态、历史补丁），给出精简方案获确认再动手（日常小修小改仍守最小改动，不越界大拆）。
+2. **迁完即删旧（Migrate Then Delete）**：重构内部接口时，在同一波迁完所有调用方并彻底删除旧 API 与僵尸兼容层，除非 `SPEC.md` 明确要求保留对外兼容。
+3. **实证托底不靠口头保证**：动手前先用测试锁住外部行为，改完必须跑通全部核心真实流程并附真实运行输出，严禁“应该没破坏”的口头保证。
+
 > 源自 `addyosmani/agent-skills` + `mattpocock/skills` + `affaan-m/everything-claude-code`；按需查阅 `./references/api-design-guide.md`、`./references/improve-architecture-guide.md`、`./references/codebase-design-guide.md`、`./references/database-migrations-guide.md`、`./references/error-handling-guide.md`。
