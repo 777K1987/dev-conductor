@@ -20,6 +20,7 @@ from pathlib import Path
 
 PLUGIN_ROOT = Path(__file__).resolve().parent.parent
 SKILL_PATH = str(PLUGIN_ROOT / "skills" / "project-conductor" / "SKILL.md")
+VISUAL_AUDIT_PATH = str(PLUGIN_ROOT / "scripts" / "visual_audit.py")
 LEDGER_FILES = ("SPEC.md", "ARCHITECTURE.md", "PLAN.md", "PROGRESS.md", "DESIGN.md")
 MARKER_FILE = ".dev-conductor"
 LONG_CONTEXT_TURN_THRESHOLD = 8
@@ -30,6 +31,28 @@ SKIP_SUBDIRS = {
     "__pycache__", ".venv", "venv", "coverage", ".git",
 }
 MAX_TRANSCRIPT_BYTES = 20 * 1024 * 1024
+IMAGE_ASSET_EXTS = {".png", ".webp", ".svg", ".ico"}
+IMAGE_VIEW_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif", ".svg"}
+STYLE_VIEW_EXTS = {".css", ".scss", ".less", ".sass", ".html", ".htm", ".vue", ".svelte", ".xaml", ".qml", ".ui"}
+COMPONENT_EXTS = {".jsx", ".tsx"}
+CODE_EXTS = {".py", ".cs", ".rs", ".ts", ".js", ".cpp", ".c", ".swift", ".kt", ".dart"}
+NON_VISUAL_PATH_RE = re.compile(
+    r"(?:^|/)(?:tests?|__tests__|specs?|utils?|hooks?|services?|api|store|stores|lib|verify|scratch|screenshots)/|"
+    r"(?:\.test\.|\.spec\.|_contrast_sheet\.png$|^test_)",
+    re.IGNORECASE,
+)
+VISUAL_USER_RE = re.compile(
+    r"(白边|抠图|透明窗|桌宠|玩偶|立绘|外形|外观|视觉验收|截.?图|UI.?界面|排版|错位|锯齿|渲染效果)",
+    re.IGNORECASE,
+)
+VISUAL_CMD_RE = re.compile(
+    r"(visual_audit\.py|renderlint|proofshot|take_screenshot|playwright|cu\.mjs|screenshot)",
+    re.IGNORECASE,
+)
+VISUAL_EXEMPT_RE = re.compile(
+    r"(视觉效果未验证|未做视觉验证|无需视觉验收|仅改非视觉逻辑|跳过视觉验收)",
+    re.IGNORECASE,
+)
 
 EXIT_RE = re.compile(
     r"(退出|关闭|停用|禁用|取消|不用|不要用|不想用|别用|不再用|不要使用|不想使用|别使用|停止使用|不再使用)\s*(项目研发)?(总控|project-conductor|dev-conductor)|"
@@ -131,8 +154,8 @@ def build_budget_warning(turns: int, steps_since_cp: int = 0, bytes_since_cp: in
 
 def build_micro_anchor(turns: int, steps_since_cp: int = 0, bytes_since_cp: int = 0) -> str:
     base = (
-        "[dev-conductor 持续生效] 守三档分流与路线图，先定目标与开源调研，"
-        "写简洁无叠甲代码，改完做真实功能实测自动修通并做 AC 对账（纯问答/直接改放行）。"
+        "[dev-conductor 持续生效] 守三档分流、3行开场与4段交付，先定目标与开源调研，"
+        "写简洁代码，改完实测（涉UI/图按需验图）并做 AC 对账（纯问答/直接改放行）。"
     )
     return base + build_budget_warning(turns, steps_since_cp, bytes_since_cp)
 
@@ -487,6 +510,168 @@ def handle_pre_invocation(payload: dict, state_path: Path, state: dict) -> dict:
     return {}
 
 
+def _extract_path_arg(args: dict) -> str:
+    for key in ("Path", "path", "TargetFile", "file_path", "FilePath"):
+        val = args.get(key)
+        if isinstance(val, str) and val.strip():
+            return val.strip().replace("\\", "/")
+    return ""
+
+
+def inspect_turn_visual_activity(payload: dict) -> dict:
+    """只扫描本轮（最后一条 USER_INPUT 之后）的工具调用，判断是否存在未验收的视觉改动。"""
+    tp = str(payload.get("transcriptPath") or "").strip()
+    empty = {
+        "last_visual_edit_idx": -1,
+        "last_visual_check_idx": -1,
+        "edited_images": [],
+        "edited_ui": [],
+        "explicit_exempt": False,
+    }
+    if not tp:
+        return empty
+    path = Path(tp)
+    if not path.is_file() or path.is_symlink():
+        return empty
+    try:
+        if path.stat().st_size > MAX_TRANSCRIPT_BYTES:
+            return empty
+        events: list[dict] = []
+        with path.open("r", encoding="utf-8", errors="replace") as f:
+            for line in f:
+                if not line.strip():
+                    continue
+                try:
+                    obj = json.loads(line)
+                    if isinstance(obj, dict):
+                        events.append(obj)
+                except Exception:
+                    pass
+    except Exception:
+        return empty
+
+    # 定位最后一轮 USER_INPUT 边界
+    start_idx = 0
+    last_user_text = str(payload.get("lastUserInput") or "")
+    for i in range(len(events) - 1, -1, -1):
+        if events[i].get("type") == "USER_INPUT":
+            start_idx = i + 1
+            if not last_user_text and isinstance(events[i].get("content"), str):
+                last_user_text = events[i]["content"]
+            break
+
+    user_asks_visual = bool(VISUAL_USER_RE.search(last_user_text))
+    last_visual_edit_idx = -1
+    last_visual_check_idx = -1
+    edited_images: list[str] = []
+    edited_ui: list[str] = []
+    last_planner_text = ""
+
+    call_seq = 0
+    for ev in events[start_idx:]:
+        if ev.get("type") != "PLANNER_RESPONSE":
+            continue
+        for text_key in ("response", "content", "text"):
+            if isinstance(ev.get(text_key), str) and ev[text_key]:
+                last_planner_text = ev[text_key]
+        tool_calls = ev.get("tool_calls")
+        if not isinstance(tool_calls, list):
+            continue
+        for tc in tool_calls:
+            if not isinstance(tc, dict):
+                continue
+            call_seq += 1
+            name = str(tc.get("name") or "").lower()
+            args = tc.get("args") if isinstance(tc.get("args"), dict) else {}
+
+            if name in ("write_file", "edit_file", "replace_file_content", "multi_replace_file_content"):
+                p = _extract_path_arg(args)
+                if not p:
+                    continue
+                ext = Path(p).suffix.lower()
+                is_non_visual_path = bool(NON_VISUAL_PATH_RE.search(p))
+                if ext in IMAGE_ASSET_EXTS and not is_non_visual_path:
+                    last_visual_edit_idx = call_seq
+                    if p not in edited_images:
+                        edited_images.append(p)
+                elif ext in STYLE_VIEW_EXTS and not is_non_visual_path:
+                    last_visual_edit_idx = call_seq
+                    if p not in edited_ui:
+                        edited_ui.append(p)
+                elif ext in COMPONENT_EXTS and not is_non_visual_path:
+                    last_visual_edit_idx = call_seq
+                    if p not in edited_ui:
+                        edited_ui.append(p)
+                elif user_asks_visual and ext in CODE_EXTS and not is_non_visual_path:
+                    last_visual_edit_idx = call_seq
+                    if p not in edited_ui:
+                        edited_ui.append(p)
+            elif name in ("read_file", "view_file"):
+                p = _extract_path_arg(args)
+                if p and Path(p).suffix.lower() in IMAGE_VIEW_EXTS:
+                    last_visual_check_idx = call_seq
+            elif name == "run_command":
+                cmd = str(args.get("CommandLine") or args.get("command") or "")
+                if VISUAL_CMD_RE.search(cmd):
+                    last_visual_check_idx = call_seq
+            elif name == "invoke_subagent":
+                tname = str(args.get("TypeName") or "").lower()
+                if tname == "browser":
+                    last_visual_check_idx = call_seq
+            elif name == "call_mcp_tool":
+                tname = str(args.get("ToolName") or "").lower()
+                if "screenshot" in tname:
+                    last_visual_check_idx = call_seq
+
+    return {
+        "last_visual_edit_idx": last_visual_edit_idx,
+        "last_visual_check_idx": last_visual_check_idx,
+        "edited_images": edited_images,
+        "edited_ui": edited_ui,
+        "explicit_exempt": bool(VISUAL_EXEMPT_RE.search(last_planner_text)),
+    }
+
+
+def handle_stop(payload: dict, state: dict) -> dict:
+    """克制型 Stop 视觉门禁：仅在总控激活、正常收工且修改了强视觉资产/界面却未验图时拦截最多 1 次。"""
+    if not state.get("active") or state.get("explicitDisabled") or state.get("bypassedLastTurn"):
+        return {}
+    if payload.get("terminationReason") != "NO_TOOL_CALL":
+        return {}
+    if payload.get("continuationActive"):
+        return {}
+
+    user_input = str(payload.get("lastUserInput") or "").strip()
+    if user_input and (EXIT_RE.search(user_input) or BYPASS_RE.search(user_input) or META_QUESTION_RE.search(user_input)):
+        return {}
+
+    act = inspect_turn_visual_activity(payload)
+    if act["last_visual_edit_idx"] < 0:
+        return {}
+    if act["last_visual_check_idx"] > act["last_visual_edit_idx"]:
+        return {}
+    if act["explicit_exempt"]:
+        return {}
+
+    if act["edited_images"]:
+        sample = Path(act["edited_images"][0]).name
+        py_cmd = f'"{sys.executable}"' if " " in sys.executable else sys.executable
+        reason = (
+            f"[dev-conductor 省Token视觉门禁] 本轮修改了透明/图像资产（如 {sample}）但尚未校验。"
+            f"请先跑 0-Token 体检：`{py_cmd} -B -X utf8 \"{VISUAL_AUDIT_PATH}\" inspect <图路径> --sheet-on-issue <临时目录>`，"
+            f"PASS 直接交付；WARN/FAIL 再用 read_file(high) 审 1 张 4 宫格拼图修白边/杂点。"
+            f"若本轮无需视觉验收请明确说明原因。"
+        )
+    else:
+        sample = Path(act["edited_ui"][0]).name if act["edited_ui"] else "UI 文件"
+        reason = (
+            f"[dev-conductor 省Token视觉门禁] 本轮修改了界面/外观文件（如 {sample}）但收尾尚未核查实际渲染效果。"
+            f"若涉及可见 UI/透明窗口/外观呈现，请在收尾截 1 张真实运行图并用 read_file 亲自审图（普通排版用 medium，边缘/白边用 high）；"
+            f"若仅改非视觉逻辑或受限无法截图，请明确标注“仅改非视觉逻辑”或“视觉效果未验证”后交付。"
+        )
+    return {"decision": "continue", "reason": reason}
+
+
 def main() -> None:
     try:
         raw = sys.stdin.buffer.read().decode("utf-8", errors="replace")
@@ -505,6 +690,8 @@ def main() -> None:
             emit_json(handle_session_start(payload, state_path, state))
         elif event == "PreInvocation":
             emit_json(handle_pre_invocation(payload, state_path, state))
+        elif event == "Stop":
+            emit_json(handle_stop(payload, state))
         else:
             emit_json({})
     except Exception:

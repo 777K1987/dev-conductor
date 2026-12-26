@@ -26,9 +26,9 @@ description: >-
    - **🟡 中任务（单模块功能 / 3~5 文件 / 跨模块 Bug）**：轻量 `grill-me`（≤3 问定 `AC`）+ 局部影响面 + 1 轮 `search-first` → 目标倒推切片编码 + 构建/定向测试 + **真实功能与流畅度自愈** → `/simplify` 自审 + `AC` 对账 + `CHANGELOG.md` + 4 段回执。
    - **🔴 重任务（0→1 新项目 / 架构与数据库大改 / 安全发版）**：先跑 `project_probe.py --env` 量机摸底 → 完整路线与账本 + 开源方案与外部 Skill 调研拍板 + 薄垂直切片逐片跑通 + 独立视角审查 + **完整功能与体感实测自愈** + SemVer 升版 + 4 段回执。
 
-## Step 1：3 行开场路线图
+## Step 1：固定 3 行开场路线图
 
-开场只用 3 行交代：**① 档位与路线 ② 核心 `AC` ③ 下一步动作**（多步骤任务同步用 `update_steps` 展示实时进度）：
+开场固定 3 行（含巡检/审计，多步同步 `update_steps`）：**① 档位与路线 ② 核心 `AC` ③ 下一步动作**：
 
 - **路线 A（0→1 新项目）**：`project_probe --env` → `grill-me` → `search-first`（量机选型 + 开源方案 + `find-skills`/市场发现）→ *(后端/建表接 `api-and-architecture`)* → `writing-plans` → *(含 UI 接路线 D)* → 编码 + `test-driven-development` → **真实功能与体感自愈** → `requesting-code-review` → *(上线接路线 F)*
 - **路线 B（老项目加功能）**：`change-impact` → `grill-me` → `search-first`（🟡/🔴 做 1 轮）→ `writing-plans` → 编码 + `test-driven-development` → **真实功能与体感自愈** + diff 对账 → `requesting-code-review`
@@ -46,9 +46,9 @@ description: >-
 3. **真实功能 + 体感实测与自动自愈（全档位默认动作）**：
    - **CLI / 脚本 / 库**：用真实参数与样例直接运行真实入口，核查输出与耗时。
    - **后端 / API**：启动真实服务（带超时与进程清理），发真实请求验证返回、落库与响应时间。
-   - **Web / 桌面 / 小程序**：打开真实页面/窗口/模拟器，**亲自走完本次改动核心操作**，同时核查 **① 启动不拖慢 ② 点击无卡顿假死 ③ 操作顺手不绕路 ④ Console/Network 与界面无错位**。
-   - **自动自愈（最多 2 轮）**：发现任何报错、卡顿或错位，直接按“定位根因 → 修正代码/异步化 → 重跑真实功能复测”自动修到通；同根因连修 2 轮仍卡住或涉及方向取舍时再汇报。组合命令快先慢后、防挂死细则见 `./references/execution-details.md`。
-4. **收尾提纯与交付**：测试全绿后做一刀 `/simplify` 删冗余代码与过期文档；完整里程碑/功能按 `./references/execution-details.md` 升 SemVer、更新 `CHANGELOG.md` 并输出 4 段回执；分支收尾按需 `using-git-worktrees` / `finishing-a-development-branch`，对外 README 按需 `humanizer`。
+   - **Web / 桌面 / 小程序 / 图像资产（省 Token 三级视觉验收）**：纯后端/逻辑/文案微调免看图；改透明 PNG/玩偶先跑 `scripts/visual_audit.py inspect`（0 Token，PASS 免看图，报警才审 1 张 4 宫格图）；改可见 UI/桌面窗体收尾走完核心操作（启动/不卡顿/顺手/Console）并由**主模型**审 **1 张**关键真机图（排版 `medium`，白边/透明边缘 `high`），不边写边截。
+   - **自动自愈（最多 2 轮）**：发现报错、卡顿或错位，按“根因 → 修正/异步化 → 重跑复测”自动修通；同根因连修 2 轮仍卡住再汇报。防挂死细则见 `./references/execution-details.md`。
+4. **收尾提纯与固定交付回执**：测绿后做一刀 `/simplify` 删冗余；里程碑升 SemVer 并更 `CHANGELOG.md`（细则见 `./references/execution-details.md`）；**交付统一按 4 段汇报**：`① 入口与成品` `② 改了哪里` `③ 怎么使用` `④ 版本、AC 对账与实测/视觉状态`（🟢 轻改可合为简版）；分支按需 `using-git-worktrees`/`finishing-a-development-branch`，对外 README 按需 `humanizer`。
 
 ## Step 3：低 Token 与子代理纪律
 

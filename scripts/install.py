@@ -63,14 +63,15 @@ def sync_skills(dst_skills_root: Path, dry_run: bool) -> list[str]:
     names = sorted(d.name for d in src_skills.iterdir() if d.is_dir())
     for name in names:
         copy_tree_clean(src_skills / name, dst_skills_root / name, dry_run)
-    probe_src = REPO_ROOT / "scripts" / "project_probe.py"
-    if probe_src.is_file() and "project-conductor" in names:
-        probe_dst = dst_skills_root / "project-conductor" / "scripts" / "project_probe.py"
-        if dry_run:
-            print(f"[dry-run] copy {probe_src} -> {probe_dst}")
-        else:
-            probe_dst.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(probe_src, probe_dst)
+    for script_name in ("project_probe.py", "visual_audit.py"):
+        script_src = REPO_ROOT / "scripts" / script_name
+        if script_src.is_file() and "project-conductor" in names:
+            script_dst = dst_skills_root / "project-conductor" / "scripts" / script_name
+            if dry_run:
+                print(f"[dry-run] copy {script_src} -> {script_dst}")
+            else:
+                script_dst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(script_src, script_dst)
     return names
 
 

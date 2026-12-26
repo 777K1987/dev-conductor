@@ -42,6 +42,7 @@ class TestInstall(unittest.TestCase):
         self.assertTrue((dst / "rules" / "AGENTS.md").is_file())
         self.assertTrue((dst / "skills" / "project-conductor" / "SKILL.md").is_file())
         self.assertTrue((dst / "scripts" / "project_probe.py").is_file())
+        self.assertTrue((dst / "scripts" / "visual_audit.py").is_file())
         self.assertEqual(list(dst.rglob("*.pyc")), [])
 
         # 验证安装后 hooks.json 中的命令能在目标目录真实执行（不会因 PATH 缺 python 静默失效）
@@ -81,10 +82,13 @@ class TestInstall(unittest.TestCase):
 
         self.assertTrue((self.home / ".codex" / "skills" / "project-conductor" / "SKILL.md").is_file())
         self.assertTrue((self.home / ".codex" / "skills" / "project-conductor" / "scripts" / "project_probe.py").is_file())
+        self.assertTrue((self.home / ".codex" / "skills" / "project-conductor" / "scripts" / "visual_audit.py").is_file())
         self.assertTrue((self.home / ".gemini" / "skills" / "project-conductor" / "SKILL.md").is_file())
         self.assertTrue((self.home / ".gemini" / "skills" / "project-conductor" / "scripts" / "project_probe.py").is_file())
+        self.assertTrue((self.home / ".gemini" / "skills" / "project-conductor" / "scripts" / "visual_audit.py").is_file())
         self.assertTrue((self.home / ".agents" / "skills" / "project-conductor" / "SKILL.md").is_file())
         self.assertTrue((self.home / ".agents" / "skills" / "project-conductor" / "scripts" / "project_probe.py").is_file())
+        self.assertTrue((self.home / ".agents" / "skills" / "project-conductor" / "scripts" / "visual_audit.py").is_file())
         self.assertTrue((self.home / ".agents" / "dev-conductor-AGENTS.md").is_file())
 
         codex_text = codex_agents.read_text(encoding="utf-8")

@@ -1,5 +1,17 @@
 # Dev Conductor 变更日志
 
+## [v5.1.0] - 2026-12-26
+- **省 Token 三级按需视觉验收闭环（不搞一刀切，纯后端/逻辑改动 0 开销）**：
+  - 确立 T0（纯后端/逻辑/文案微调完全跳过看图）→ T1（透明素材先跑 0 Token 机械预检，PASS 直接免看图）→ T2（可见 UI/桌面窗体/新角色形象仅在收尾由主模型审 1 张关键真机图，普通排版 `medium`、边缘/白边 `high`）分级分流。
+- **新增纯标准库 0 依赖透明白边体检与去污染工具 `scripts/visual_audit.py`（及 5 项单测 `scripts/test_visual_audit.py`）**：
+  - 无需安装 Pillow/NumPy/SciPy，纯 Python 3 标准库实现 RGBA PNG 编解码、软白边亮度跳变定量检测（自动豁免本身为白色的主体）、1~2px 硬白壳与孤立飞点识别、`--sheet-on-issue` 仅报警生成 1 张 4 宫格对照图（黑/品红/白/诊断热力图），以及多源 BFS 无损去白边 `defringe`（同时清零透明区 RGB 防缩放渗白）。
+- **接入 Antigravity 原生克制型 `Stop` 视觉门禁（`hooks.json` + `scripts/conductor_hook.py`）**：
+  - 仅在总控激活、正常收工（`NO_TOOL_CALL`）、`continuationActive=False`（最多提醒 1 次防循环）且本轮修改了强视觉文件/图像资产（或用户明确提出白边/UI 外观排查）却未在改动后执行任何视觉体检或看图时轻推提醒；纯后端/测试/工具层改动完全零干扰（端到端钩子单测扩展至 22 项）。
+- **固定前后汇报骨架（告别不同会话输出飘忽）**：
+  - 将“开场固定 3 行路线图（含巡检/审计）”与“收尾固定 4 段回执标题（`① 入口与成品 ② 改了哪里 ③ 怎么使用 ④ 版本、AC 对账与实测/视觉状态`）”直接写回主入口 `project-conductor/SKILL.md`（不依赖预读 `execution-details.md`，且严守 10.5KB 预算），同步在每轮持续锚点中点明 `3行开场与4段交付`。
+- **补齐桌面透明窗/玩偶白边双根因与 Web 终审规范**：
+  - 升级 `desktop-ui-craft`（区分素材层去污染与 Windows 渲染层禁用二值 `TransparencyKey`、改用 `UpdateLayeredWindow` + Premultiplied Alpha）、`webapp-testing`（轻量 DOM 几何自检 + `browser(flash)` 落盘与主模型终审 1 张图，按需推荐 `@yitec/renderlint` / `proofshot`）、`execution-details.md`（交付回执附截图路径或显式标未验证，防验收图入 Git）及 `install.py`（同步分发 `visual_audit.py`）。
+
 ## [v5.0.0] - 2026-12-26
 - **主线重构为极简去叠甲架构（基于 `v4.1.2` 演进，移除重型 `gate.py / ui_gate.py` 拦截器，全面提纯）**：
   - 将 `project-conductor/SKILL.md` 瘦身至极薄路由地图（`≤10.5 KB`），同步压缩 `rules/AGENTS.md`（`≤2.4 KB`），在 `scripts/audit_plugin.py`（9/9 项）内置防膨胀体积上限守卫，负面禁令词大幅转为高信噪比正面原则。

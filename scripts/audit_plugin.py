@@ -115,17 +115,17 @@ def main():
         "requesting-code-review": [r"AC", r"DESIGN\.md", r"/simplify"],
         "project-conductor": [
             r"templates\.md", r"AC-001", r"DESIGN\.md", r"开源",
-            r"project_probe\.py", r"--env", r"自愈|自动.*修", r"/simplify", r"find-skills",
+            r"project_probe\.py", r"visual_audit\.py", r"--env", r"自愈|自动.*修", r"/simplify", r"find-skills",
         ],
         "search-first": [r"GitHub", r"Gitee", r"License|协议", r"二开|复用", r"find-skills", r"search_marketplace", r"--env"],
         "api-and-architecture": [r"Parse, Don't Validate", r"数据结构", r"主线程"],
         "systematic-debugging": [r"真实.*复测|真实入口", r"根因"],
-        "webapp-testing": [r"自愈|自动修", r"真实", r"卡顿"],
+        "webapp-testing": [r"自愈|自动修", r"真实", r"卡顿", r"read_file", r"visual_audit\.py"],
         "codebase-onboarding": [r"ARCHITECTURE\.md", r"project_probe\.py"],
         "js-ts-react-patterns": [r"Promise\.all|TypeScript"],
         "modern-python": [r"uv", r"Nuitka"],
         "perf-and-observability": [r"先测量|结构化日志", r"根因"],
-        "desktop-ui-craft": [r"WebView2", r"color-scheme: dark", r"截图", r"自愈|自动修", r"--env"],
+        "desktop-ui-craft": [r"WebView2", r"color-scheme: dark", r"截图", r"自愈|自动修", r"--env", r"visual_audit\.py", r"Premultiplied Alpha"],
         "frontend-design-direction": [r"generative_ui", r"Operate", r"placeholder", r"核显|无独显"],
     }
     for sname, patterns in contracts.items():
@@ -146,7 +146,7 @@ def main():
             if not isinstance(trig, dict):
                 failures.append("[8] hooks.json missing 'dev-conductor-trigger' object")
             else:
-                for ev in ("SessionStart", "PreInvocation"):
+                for ev in ("SessionStart", "PreInvocation", "Stop"):
                     arr = trig.get(ev)
                     if not isinstance(arr, list) or not arr or not all(isinstance(x, dict) and x.get("command") for x in arr):
                         failures.append(f"[8] hooks.json invalid '{ev}' handlers")
@@ -161,15 +161,16 @@ def main():
         except Exception as e:
             failures.append(f"[8] scripts/conductor_hook.py syntax error: {e}")
 
-    # 9. Project probe helper script check
-    probe_script = ROOT / "scripts" / "project_probe.py"
-    if not probe_script.is_file():
-        failures.append("[9] scripts/project_probe.py missing")
-    else:
-        try:
-            ast.parse(probe_script.read_text(encoding="utf-8"))
-        except Exception as e:
-            failures.append(f"[9] scripts/project_probe.py syntax error: {e}")
+    # 9. Project probe & visual audit helper scripts check
+    for sname in ("project_probe.py", "visual_audit.py"):
+        helper_script = ROOT / "scripts" / sname
+        if not helper_script.is_file():
+            failures.append(f"[9] scripts/{sname} missing")
+        else:
+            try:
+                ast.parse(helper_script.read_text(encoding="utf-8"))
+            except Exception as e:
+                failures.append(f"[9] scripts/{sname} syntax error: {e}")
 
     print(f"dev-conductor v{pj.get('version', '?')} | skills={len(skill_dirs)} | totalSkillMd={total_skill_bytes} bytes (~{total_skill_bytes/1024:.1f} KB) | refDocs={total_refs}")
     if failures:

@@ -767,6 +767,198 @@ class TestConductorHook(unittest.TestCase):
             )
             self.assertEqual(res, {}, msg=f"Should stay silent for meta question: {phrase}")
 
+    def test_20_stop_gate_skips_backend_and_non_visual_edits(self):
+        tr_path = self.tmp_path / "c20_transcript.jsonl"
+        lines = [
+            json.dumps({"type": "USER_INPUT", "content": "优化后端计算逻辑"}),
+            json.dumps({
+                "type": "PLANNER_RESPONSE",
+                "tool_calls": [
+                    {"name": "edit_file", "args": {"Path": "src/server/order_service.py"}},
+                    {"name": "edit_file", "args": {"Path": "src/utils/format.tsx"}},
+                    {"name": "edit_file", "args": {"Path": "tests/ui.test.tsx"}},
+                ],
+            }),
+        ]
+        tr_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+        run_hook(
+            {
+                "hookEventName": "PreInvocation",
+                "conversationId": "c20",
+                "workspacePaths": [str(self.ws_ledger)],
+                "transcriptPath": str(tr_path),
+                "lastUserInput": "优化后端计算逻辑",
+            },
+            self.plugin_data,
+        )
+        res = run_hook(
+            {
+                "hookEventName": "Stop",
+                "conversationId": "c20",
+                "workspacePaths": [str(self.ws_ledger)],
+                "transcriptPath": str(tr_path),
+                "lastUserInput": "优化后端计算逻辑",
+                "terminationReason": "NO_TOOL_CALL",
+                "continuationActive": False,
+            },
+            self.plugin_data,
+        )
+        self.assertEqual(res, {})
+
+    def test_21_stop_gate_catches_unverified_ui_and_image_and_releases_after_check(self):
+        tr_path = self.tmp_path / "c21_transcript.jsonl"
+        run_hook(
+            {
+                "hookEventName": "PreInvocation",
+                "conversationId": "c21",
+                "workspacePaths": [str(self.ws_ledger)],
+                "transcriptPath": str(tr_path),
+                "lastUserInput": "改一下首页按钮布局",
+            },
+            self.plugin_data,
+        )
+
+        # 1. 改了 CSS 但未看图 -> Stop 拦截 1 次
+        tr_path.write_text(
+            "\n".join([
+                json.dumps({"type": "USER_INPUT", "content": "改一下首页按钮布局"}),
+                json.dumps({
+                    "type": "PLANNER_RESPONSE",
+                    "tool_calls": [{"name": "edit_file", "args": {"Path": "src/App.css"}}],
+                }),
+            ]) + "\n",
+            encoding="utf-8",
+        )
+        res_block = run_hook(
+            {
+                "hookEventName": "Stop",
+                "conversationId": "c21",
+                "workspacePaths": [str(self.ws_ledger)],
+                "transcriptPath": str(tr_path),
+                "lastUserInput": "改一下首页按钮布局",
+                "terminationReason": "NO_TOOL_CALL",
+                "continuationActive": False,
+            },
+            self.plugin_data,
+        )
+        self.assertEqual(res_block.get("decision"), "continue")
+        self.assertIn("App.css", res_block.get("reason", ""))
+
+        # 2. continuationActive=True 必须放行防死循环
+        res_no_loop = run_hook(
+            {
+                "hookEventName": "Stop",
+                "conversationId": "c21",
+                "workspacePaths": [str(self.ws_ledger)],
+                "transcriptPath": str(tr_path),
+                "lastUserInput": "改一下首页按钮布局",
+                "terminationReason": "NO_TOOL_CALL",
+                "continuationActive": True,
+            },
+            self.plugin_data,
+        )
+        self.assertEqual(res_no_loop, {})
+
+        # 3. 用 read_file 审了截图后 -> 放行
+        with tr_path.open("a", encoding="utf-8") as f:
+            f.write(json.dumps({
+                "type": "PLANNER_RESPONSE",
+                "tool_calls": [{"name": "read_file", "args": {"Path": "verify/home.png"}}],
+            }) + "\n")
+        res_pass = run_hook(
+            {
+                "hookEventName": "Stop",
+                "conversationId": "c21",
+                "workspacePaths": [str(self.ws_ledger)],
+                "transcriptPath": str(tr_path),
+                "lastUserInput": "改一下首页按钮布局",
+                "terminationReason": "NO_TOOL_CALL",
+                "continuationActive": False,
+            },
+            self.plugin_data,
+        )
+        self.assertEqual(res_pass, {})
+
+        # 4. 新一轮修改透明玩偶 PNG 但未跑 visual_audit -> 精准提示 0-Token 体检
+        with tr_path.open("a", encoding="utf-8") as f:
+            f.write(json.dumps({"type": "USER_INPUT", "content": "换一张新玩偶图"}) + "\n")
+            f.write(json.dumps({
+                "type": "PLANNER_RESPONSE",
+                "tool_calls": [{"name": "write_file", "args": {"Path": "assets/doll_idle.png"}}],
+            }) + "\n")
+        res_img_block = run_hook(
+            {
+                "hookEventName": "Stop",
+                "conversationId": "c21",
+                "workspacePaths": [str(self.ws_ledger)],
+                "transcriptPath": str(tr_path),
+                "lastUserInput": "换一张新玩偶图",
+                "terminationReason": "NO_TOOL_CALL",
+                "continuationActive": False,
+            },
+            self.plugin_data,
+        )
+        self.assertEqual(res_img_block.get("decision"), "continue")
+        self.assertIn("visual_audit.py", res_img_block.get("reason", ""))
+
+        # 5. 跑了 visual_audit.py（0 Token 预检 PASS 无需看图）-> 直接放行
+        with tr_path.open("a", encoding="utf-8") as f:
+            f.write(json.dumps({
+                "type": "PLANNER_RESPONSE",
+                "tool_calls": [{"name": "run_command", "args": {"CommandLine": "python scripts/visual_audit.py inspect assets/doll_idle.png"}}],
+            }) + "\n")
+        res_img_pass = run_hook(
+            {
+                "hookEventName": "Stop",
+                "conversationId": "c21",
+                "workspacePaths": [str(self.ws_ledger)],
+                "transcriptPath": str(tr_path),
+                "lastUserInput": "换一张新玩偶图",
+                "terminationReason": "NO_TOOL_CALL",
+                "continuationActive": False,
+            },
+            self.plugin_data,
+        )
+        self.assertEqual(res_img_pass, {})
+
+    def test_22_stop_gate_catches_python_desktop_pet_when_user_mentions_white_halo(self):
+        tr_path = self.tmp_path / "c22_transcript.jsonl"
+        tr_path.write_text(
+            "\n".join([
+                json.dumps({"type": "USER_INPUT", "content": "修一下玩偶形象外形白边问题"}),
+                json.dumps({
+                    "type": "PLANNER_RESPONSE",
+                    "tool_calls": [{"name": "edit_file", "args": {"Path": "pet_window.py"}}],
+                }),
+            ]) + "\n",
+            encoding="utf-8",
+        )
+        run_hook(
+            {
+                "hookEventName": "PreInvocation",
+                "conversationId": "c22",
+                "workspacePaths": [str(self.ws_ledger)],
+                "transcriptPath": str(tr_path),
+                "lastUserInput": "修一下玩偶形象外形白边问题",
+            },
+            self.plugin_data,
+        )
+        res = run_hook(
+            {
+                "hookEventName": "Stop",
+                "conversationId": "c22",
+                "workspacePaths": [str(self.ws_ledger)],
+                "transcriptPath": str(tr_path),
+                "lastUserInput": "修一下玩偶形象外形白边问题",
+                "terminationReason": "NO_TOOL_CALL",
+                "continuationActive": False,
+            },
+            self.plugin_data,
+        )
+        self.assertEqual(res.get("decision"), "continue")
+        self.assertIn("pet_window.py", res.get("reason", ""))
+
 
 if __name__ == "__main__":
     unittest.main()
